@@ -1,6 +1,25 @@
 # Sillon
 
 Lecteur de musique iOS (SwiftUI) pour ta propre bibliothèque de mp3, look sombre façon appli de streaming.
+Tout reste sur le téléphone : pas de compte, pas de serveur, pas de connexion réseau.
+
+## Fonctionnalités
+
+- Bibliothèque construite automatiquement à partir des fichiers audio (mp3, m4a, aac, wav, aiff, flac, caf, alac).
+- Pochettes : image du même nom, pochette intégrée au fichier ou `cover.jpg` du dossier.
+- Accueil avec raccourcis, écoutes récentes et albums ; recherche par titre, artiste ou album.
+- Bibliothèque filtrable : playlists, albums, artistes, titres likés, tous les titres.
+- Playlists : création, renommage, réordonnancement, ajout et retrait de titres.
+- Lecteur : mini-lecteur, écran plein avec couleur tirée de la pochette, file d'attente modifiable,
+  lecture aléatoire, répétition (tout / un titre).
+- Lecture en arrière-plan, commandes sur l'écran verrouillé et le Centre de contrôle.
+- Reprise de la dernière écoute au lancement.
+
+## Prérequis
+
+- macOS avec Xcode 16 ou plus récent, iPhone sous iOS 18 ou plus récent.
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) : `brew install xcodegen`.
+- Pour les tests : [Maestro](https://maestro.mobile.dev) et un JDK 17 (`brew install openjdk@17`).
 
 ## Installer sur ton iPhone
 
@@ -26,4 +45,19 @@ Aussi possible : bouton **+ → Importer des fichiers** dans Bibliothèque (depu
 
 ## Tests
 
-`maestro test maestro/parcours.yaml` (simulateur démarré, quelques mp3 dans le dossier Documents de l'appli).
+Le parcours de bout en bout est décrit dans `maestro/parcours.yaml` (accueil, album, lecteur, file d'attente, bibliothèque, recherche).
+
+```sh
+xcodebuild -project Sillon.xcodeproj -scheme Sillon -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build build
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Sillon.app
+# copier quelques mp3 dans le dossier Documents de l'appli (xcrun simctl get_app_container booted dev.geranle.sillon data)
+JAVA_HOME=/opt/homebrew/opt/openjdk@17 maestro test maestro/parcours.yaml
+```
+
+Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours attend un album « Littoral » contenant un titre « Houle ».
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) : organisation du code et flux de données.
+- [Contribuer](docs/CONTRIBUTING.md) : branches, commits et vérification.
+- [Historique des versions](CHANGELOG.md).
