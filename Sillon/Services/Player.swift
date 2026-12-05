@@ -289,12 +289,13 @@ final class Player {
         if s.time > 0 { seek(to: s.time) }
     }
 
-    /// Drops songs whose files were removed from the phone.
+    /// Drops songs whose files were removed from the phone and refreshes the others,
+    /// so new tags or artwork from a rescan show up in the player.
     func prune(using lib: Library) {
         let cur = current
-        queue = queue.filter { lib.track($0.id) != nil }
-        original = original.filter { lib.track($0.id) != nil }
-        if let cur, let i = queue.firstIndex(of: cur) { index = i }
+        queue = queue.compactMap { lib.track($0.id) }
+        original = original.compactMap { lib.track($0.id) }
+        if let cur, let i = queue.firstIndex(where: { $0.id == cur.id }) { index = i }
         else if current?.id != cur?.id { index = 0; if queue.isEmpty { player.replaceCurrentItem(with: nil); isPlaying = false } else { load(autoplay: false) } }
         updateNowPlaying()
     }
