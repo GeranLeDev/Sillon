@@ -79,10 +79,10 @@ Le parcours de bout en bout est décrit dans `maestro/parcours.yaml` (accueil, a
 xcodebuild -project Sillon.xcodeproj -scheme Sillon -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build build
 xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Sillon.app
 # copier quelques mp3 dans le dossier Documents de l'appli (xcrun simctl get_app_container booted dev.geranle.sillon data)
-JAVA_HOME=/opt/homebrew/opt/openjdk@17 maestro test maestro/parcours.yaml
+maestro/run.sh   # remet à zéro playlists, likes et session (garde les mp3) puis lance le parcours
 ```
 
-Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours attend un album « Littoral » contenant un titre « Houle ».
+Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours attend un album « Littoral » (Aube, Houle, Écume) et les titres « Orage », « Nuit blanche » et « Métro 2h ». Passe toujours par `maestro/run.sh` : la session restaurée au lancement et les playlists des passages précédents changent sinon le comportement du parcours.
 
 ## Documentation
 

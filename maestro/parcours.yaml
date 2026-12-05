@@ -39,8 +39,16 @@ appId: dev.geranle.sillon
 - tapOn: "Road trip"
 - tapOn:
     id: "playlist-add-songs"
+- scrollUntilVisible:
+    element:
+      id: "add-Orage"
+    direction: DOWN
 - tapOn:
     id: "add-Orage"
+- scrollUntilVisible:
+    element:
+      id: "add-Nuit blanche"
+    direction: DOWN
 - tapOn:
     id: "add-Nuit blanche"
 - tapOn:

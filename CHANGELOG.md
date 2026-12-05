@@ -13,6 +13,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ### Corrections
 
+- Parcours Maestro fiable : `maestro/run.sh` repart d'un état connu (session effacée via cfprefsd, playlists et likes remis à zéro) et le parcours fait défiler la liste jusqu'aux titres à ajouter.
+
 - Après un nouveau scan, le lecteur affiche les tags et la pochette à jour des titres en file d'attente.
 
 - Scan de la bibliothèque et fin de titre compatibles avec le mode Swift 6 (plus aucun avertissement de concurrence).
