@@ -56,7 +56,7 @@ appId: dev.geranle.sillon
 - inputText: "kao"
 - assertVisible: "Métro 2h"
 - takeScreenshot: shots/09-search
-- hideKeyboard
+# switching tab dismisses the keyboard (Router.select); hideKeyboard fails when the simulator uses the hardware keyboard
 - tapOn:
     id: "tab-Accueil"
 - takeScreenshot: shots/10-home-after
