@@ -20,12 +20,17 @@ final class Library {
     var favorites: [String] = [] { didSet { saveUser() } }        // newest first
     var playlists: [Playlist] = [] { didSet { saveUser() } }
     private(set) var recent: [String] = [] { didSet { saveUser() } } // track ids, newest first
+    private var imports: [String: String] = [:] { didSet { saveUser() } }
 
     private var byID: [String: Track] = [:]
     private var cache: [String: CacheEntry] = [:]
 
     private struct CacheEntry: Codable { var track: Track; var signature: String }
-    private struct UserData: Codable { var favorites: [String]; var playlists: [Playlist]; var recent: [String] }
+    private struct UserData: Codable {
+        var favorites: [String]; var playlists: [Playlist]; var recent: [String]
+        /// Playlist file path → signature of its last import, so unchanged files keep the user's edits.
+        var imports: [String: String]?
+    }
 
     private let cacheURL = LibraryPaths.support.appendingPathComponent("library.json")
     private let userURL = LibraryPaths.support.appendingPathComponent("user.json")
@@ -34,7 +39,7 @@ final class Library {
     init() {
         loadingUser = true
         if let d = try? Data(contentsOf: userURL), let u = try? JSONDecoder().decode(UserData.self, from: d) {
-            favorites = u.favorites; playlists = u.playlists; recent = u.recent
+            favorites = u.favorites; playlists = u.playlists; recent = u.recent; imports = u.imports ?? [:]
         }
         loadingUser = false
         if let d = try? Data(contentsOf: cacheURL), let c = try? JSONDecoder().decode([String: CacheEntry].self, from: d) {
@@ -138,6 +143,66 @@ final class Library {
         apply(fresh.values.map(\.track))
         saveCache()
         cleanArtwork()
+        let files = await Task.detached(priority: .userInitiated) { Self.playlistFiles() }.value
+        importPlaylists(files)
+    }
+
+    // MARK: Playlist files (.m3u / .m3u8)
+
+    struct PlaylistFile: Sendable {
+        var path: String        // relative to Documents
+        var name: String
+        var liked: Bool         // "#SILLON-LIKED": merge into liked songs instead of a playlist
+        var entries: [String]   // track ids, in order
+        var modified: Double
+    }
+
+    /// Reads every .m3u/.m3u8 file in Documents. Entries are paths relative to the file.
+    nonisolated static func playlistFiles() -> [PlaylistFile] {
+        let root = LibraryPaths.documents.standardizedFileURL
+        guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey],
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        var out: [PlaylistFile] = []
+        for case let u as URL in en where ["m3u", "m3u8"].contains(u.pathExtension.lowercased()) {
+            guard let text = try? String(contentsOf: u, encoding: .utf8) else { continue }
+            var name = u.deletingPathExtension().lastPathComponent
+            var liked = false
+            var entries: [String] = []
+            let dir = u.deletingLastPathComponent()
+            for raw in text.components(separatedBy: .newlines) {
+                let line = raw.trimmingCharacters(in: .whitespaces)
+                if line.isEmpty { continue }
+                if line.hasPrefix("#PLAYLIST:") { name = String(line.dropFirst(10)).trimmingCharacters(in: .whitespaces); continue }
+                if line == "#SILLON-LIKED" { liked = true; continue }
+                if line.hasPrefix("#") { continue }
+                let target = line.hasPrefix("/") ? URL(fileURLWithPath: line) : dir.appendingPathComponent(line)
+                entries.append(relativePath(target, root: root))
+            }
+            let mod = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+            out.append(PlaylistFile(path: relativePath(u, root: root), name: name, liked: liked, entries: entries, modified: mod))
+        }
+        return out.sorted { $0.path < $1.path }
+    }
+
+    /// Creates or refreshes playlists from playlist files. A file is re-applied only when it
+    /// or the set of songs it can resolve changed, so edits made in the app are kept otherwise.
+    func importPlaylists(_ files: [PlaylistFile]) {
+        for f in files {
+            let ids = f.entries.filter { byID[$0] != nil }
+            let signature = "\(f.modified)|\(ids.count)"
+            guard imports[f.path] != signature else { continue }
+            if f.liked {
+                favorites += ids.filter { !favorites.contains($0) }
+            } else if let i = playlists.firstIndex(where: { $0.source == f.path }) {
+                playlists[i].name = f.name
+                playlists[i].trackIDs = ids
+            } else {
+                var p = Playlist(name: f.name, trackIDs: ids)
+                p.source = f.path
+                playlists.insert(p, at: 0)
+            }
+            imports[f.path] = signature
+        }
     }
 
     nonisolated private static func scanDocuments(previous: [String: CacheEntry]) async -> [String: CacheEntry] {
@@ -279,7 +344,7 @@ final class Library {
 
     private func saveUser() {
         guard !loadingUser else { return }
-        let u = UserData(favorites: favorites, playlists: playlists, recent: recent)
+        let u = UserData(favorites: favorites, playlists: playlists, recent: recent, imports: imports)
         if let d = try? JSONEncoder().encode(u) { try? d.write(to: userURL, options: .atomic) }
     }
 

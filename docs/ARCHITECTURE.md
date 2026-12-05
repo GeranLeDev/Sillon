@@ -56,6 +56,7 @@ flowchart LR
 - Persistance, dans `Application Support/Sillon/` :
   - `library.json` : cache des métadonnées ;
   - `user.json` : favoris, playlists, écoutes récentes (sauvegardé à chaque modification).
+- Fichiers de playlist : après chaque scan, les `.m3u` / `.m3u8` de Documents sont lus (`Library.playlistFiles`). `#PLAYLIST:Nom` donne le nom, `#SILLON-LIKED` fusionne les titres dans les favoris. Une playlist importée garde le chemin de son fichier (`Playlist.source`) et n'est réécrite que si la signature du fichier (date + nombre de titres trouvés, dans `user.json`) change.
 - Le scan est relancé au retour au premier plan, puis `Player.prune` retire de la file les titres supprimés.
 
 ## Lecteur

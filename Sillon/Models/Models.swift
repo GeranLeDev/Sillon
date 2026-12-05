@@ -41,6 +41,8 @@ struct Playlist: Identifiable, Hashable, Codable {
     var name: String
     var trackIDs: [String]
     var created = Date()
+    /// Path (relative to Documents) of the .m3u8 file this playlist was imported from, if any.
+    var source: String? = nil
 }
 
 enum RepeatMode: Int, Codable { case off, all, one }

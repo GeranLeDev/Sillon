@@ -4,6 +4,8 @@
 # Une ligne par morceau dans le fichier :
 #   https://www.youtube.com/watch?v=...     lien direct (vidéo ou playlist)
 #   Artiste - Titre                         recherché sur YouTube (1er résultat)
+#   Artistes ¦ Titre ¦ Album                export Spotify : recherché sur YouTube,
+#                                           tags repris de Spotify
 #   # commentaire                           ignoré, comme les lignes vides
 #
 # Usage :
@@ -11,6 +13,8 @@
 #   scripts/yt-to-sillon.sh liste.txt --sim           + copie dans le simulateur démarré
 #   scripts/yt-to-sillon.sh liste.txt --iphone NOM    + copie sur l'iPhone branché (nom ou UDID)
 #   options : --out DOSSIER (défaut ~/Music/Sillon)
+#             --playlist NOM    crée aussi la playlist NOM dans Sillon (fichier .m3u8)
+#             --liked           ajoute les morceaux aux Titres likés de Sillon
 #
 # Prérequis : brew install yt-dlp ffmpeg. Pour --iphone : Sillon déjà installé
 # depuis Xcode, iPhone branché (ou sur le même Wi-Fi) et déverrouillé.
@@ -20,8 +24,10 @@ BUNDLE_ID="dev.geranle.sillon"
 OUT="$HOME/Music/Sillon"
 TARGET="none"
 DEVICE=""
+PLAYLIST=""
+LIKED=0
 
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 [[ $# -ge 1 ]] || usage 1
 [[ "$1" == "-h" || "$1" == "--help" ]] && usage 0
@@ -33,6 +39,8 @@ while [[ $# -gt 0 ]]; do
     --sim) TARGET="sim" ;;
     --iphone) TARGET="iphone"; DEVICE="${2:?nom ou UDID attendu après --iphone}"; shift ;;
     --out) OUT="${2:?dossier attendu}"; shift ;;
+    --playlist) PLAYLIST="${2:?nom attendu après --playlist}"; shift ;;
+    --liked) LIKED=1 ;;
     -h|--help) usage 0 ;;
     *) echo "Option inconnue : $1" >&2; usage 1 ;;
   esac
@@ -83,14 +91,57 @@ download() {
     --print after_move:filepath
 }
 
+# Nom de fichier sûr (sans / : * ? " < > | ni %), utilisé aussi dans le modèle yt-dlp.
+safe_name() { printf '%s' "$1" | sed 's#[/\\:*?"<>|%]# #g; s/  */ /g; s/^ //; s/ $//'; }
+
+# Remplace les tags d'un mp3 par ceux de Spotify, sans toucher au son ni à la pochette.
+retag() {
+  local f="$1" artists="$2" title="$3" album="$4" tmp="${1%.mp3}.retag.mp3"
+  local extra=()
+  [[ -n "$album" && "$album" != "?" ]] && extra=(-metadata "album=$album")
+  ffmpeg -v error -y -i "$f" -map 0 -c copy -id3v2_version 3 -map_metadata -1 \
+    -metadata "title=$title" -metadata "artist=$artists" -metadata "album_artist=${artists%%,*}" \
+    ${extra[@]+"${extra[@]}"} "$tmp" && mv "$tmp" "$f"
+}
+
+PLAYLIST_ENTRIES=()
+add_to_playlist() { PLAYLIST_ENTRIES+=("$(basename "$1")"); }
+
 n=0; ok=0; ko=0
 while IFS= read -r line || [[ -n "$line" ]]; do
   line="$(echo "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
   [[ -z "$line" || "$line" == \#* ]] && continue
   n=$((n + 1))
-  if [[ "$line" =~ ^https?:// ]]; then query="$line"; else query="ytsearch1:$line"; fi
   echo "[$n] $line"
 
+  if [[ "$line" == *" ¦ "* ]]; then
+    # Ligne exportée de Spotify : artistes ¦ titre ¦ album
+    artists="${line%% ¦ *}"; rest="${line#* ¦ }"; title="${rest%% ¦ *}"
+    album=""; [[ "$rest" == *" ¦ "* ]] && album="${rest#* ¦ }"
+    file="$OUT/$(safe_name "${artists%%,*} - $title").mp3"
+    if [[ ! -f "$file" ]]; then
+      if ! yt-dlp "ytsearch1:${artists%%,*} - $title audio" \
+           --no-playlist --quiet --no-warnings \
+           --extract-audio --audio-format mp3 --audio-quality 0 \
+           --embed-thumbnail --convert-thumbnails png \
+           --ppa "ThumbnailsConvertor+FFmpeg_o:-vf \"crop=iw:'if(lt(abs(iw/ih-4/3),0.01),iw*9/16,ih)',crop='min(iw,ih)':'min(iw,ih)'\"" \
+           -o "${file%.mp3}.%(ext)s" </dev/null \
+         || [[ ! -f "$file" ]] || ! retag "$file" "$artists" "$title" "$album"; then
+        echo "   ✗ échec du téléchargement" >&2
+        echo "$line" >> "$FAILED"; ko=$((ko + 1)); continue
+      fi
+      echo "   ✓ $(basename "$file")"
+    else
+      echo "   = déjà téléchargé"
+    fi
+    add_to_playlist "$file"
+    if copy_to_app "$file"; then ok=$((ok + 1)); else
+      echo "   ✗ copie impossible" >&2; echo "$line" >> "$FAILED"; ko=$((ko + 1))
+    fi
+    continue
+  fi
+
+  if [[ "$line" =~ ^https?:// ]]; then query="$line"; else query="ytsearch1:$line"; fi
   if ! files="$(download "$query" </dev/null)"; then
     echo "   ✗ échec du téléchargement" >&2
     echo "$line" >> "$FAILED"; ko=$((ko + 1)); continue
@@ -101,11 +152,26 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
     echo "   ✓ $(basename "$f")"
+    add_to_playlist "$f"
     if copy_to_app "$f"; then ok=$((ok + 1)); else
       echo "   ✗ copie impossible" >&2; echo "$line" >> "$FAILED"; ko=$((ko + 1))
     fi
   done <<< "$files"
 done < "$LIST"
+
+# Fichier de playlist lu par Sillon : liste ordonnée des mp3 (même dossier).
+if [[ ( -n "$PLAYLIST" || $LIKED -eq 1 ) && ${#PLAYLIST_ENTRIES[@]} -gt 0 ]]; then
+  name="${PLAYLIST:-Titres likés}"
+  m3u="$OUT/$(safe_name "$name").m3u8"
+  {
+    echo "#EXTM3U"
+    echo "#PLAYLIST:$name"
+    [[ $LIKED -eq 1 ]] && echo "#SILLON-LIKED"
+    printf '%s\n' "${PLAYLIST_ENTRIES[@]}"
+  } > "$m3u"
+  echo "Playlist « $name » : ${#PLAYLIST_ENTRIES[@]} titre(s)"
+  copy_to_app "$m3u" || echo "   ✗ copie de la playlist impossible" >&2
+fi
 
 echo
 echo "Terminé : $ok morceau(x) ajouté(s), $ko échec(s). Fichiers dans $OUT"

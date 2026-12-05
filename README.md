@@ -61,6 +61,8 @@ scripts/yt-to-sillon.sh ma-liste.txt --iphone "iPhone de user"   # copie directe
 scripts/yt-to-sillon.sh ma-liste.txt --sim              # copie dans le simulateur démarré
 ```
 
+- Export Spotify : une ligne `Artistes ¦ Titre ¦ Album` est cherchée sur YouTube, et le mp3 reçoit le titre, l'artiste et l'album de Spotify.
+- `--playlist "Nom"` crée aussi la playlist dans Sillon. `--liked` ajoute les morceaux aux Titres likés. Le script écrit un fichier `.m3u8` (une ligne par mp3) que Sillon lit à chaque ouverture : la playlist est créée, puis mise à jour quand le fichier change ou que de nouveaux morceaux arrivent. Les modifications faites dans l'appli sont gardées tant que le fichier ne change pas.
 - Un lien est utilisé tel quel. Pour une playlist, tous ses morceaux sont pris. Une autre ligne est cherchée sur YouTube (1er résultat).
 - Un titre de vidéo « Artiste - Titre » donne l'artiste et le titre. Les mentions « (Official Video) », « [Lyrics] »… sont retirées.
 - Les morceaux déjà téléchargés sont ignorés (`~/Music/Sillon/.archive.txt`). Les lignes en échec sont listées dans `echecs.txt`, à repasser au script.
