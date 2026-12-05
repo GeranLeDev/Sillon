@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Corrections
+
+- Scan de la bibliothèque et fin de titre compatibles avec le mode Swift 6 (plus aucun avertissement de concurrence).
+- Parcours Maestro : suppression de `hideKeyboard`, qui échouait quand le simulateur utilise le clavier du Mac.
+
 ## [1.0.0] - 2026-12-05
 
 ### Ajouts
