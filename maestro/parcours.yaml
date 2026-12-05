@@ -1,0 +1,64 @@
+appId: dev.geranle.sillon
+---
+- launchApp
+- tapOn: "Littoral"
+- assertVisible: "Houle"
+- takeScreenshot: shots/03-album
+- tapOn:
+    id: "play-collection"
+- assertVisible:
+    id: "mini-player"
+- takeScreenshot: shots/04-mini-player
+- tapOn:
+    id: "mini-player"
+- assertVisible: "EN LECTURE DEPUIS"
+- tapOn:
+    id: "player-like"
+- tapOn:
+    id: "next"
+- assertVisible: "Houle"
+- takeScreenshot: shots/05-player
+- tapOn:
+    id: "open-queue"
+- assertVisible: "File d'attente"
+- takeScreenshot: shots/06-queue
+- tapOn: "OK"
+- takeScreenshot: shots/06b-after-queue
+- tapOn:
+    id: "close-player"
+- tapOn:
+    id: "tab-Bibliothèque"
+- assertVisible:
+    id: "library-add"
+- takeScreenshot: shots/07-library
+- tapOn:
+    id: "library-add"
+- tapOn: "Nouvelle playlist"
+- inputText: "Road trip"
+- tapOn: "Créer"
+- tapOn: "Road trip"
+- tapOn:
+    id: "playlist-add-songs"
+- tapOn:
+    id: "add-Orage"
+- tapOn:
+    id: "add-Nuit blanche"
+- tapOn:
+    id: "add-done"
+- assertVisible: "Orage"
+- takeScreenshot: shots/08-playlist
+- tapOn:
+    id: "play-collection"
+- tapOn:
+    id: "tab-Rechercher"
+- tapOn:
+    id: "search-field"
+- inputText: "kao"
+- assertVisible: "Métro 2h"
+- takeScreenshot: shots/09-search
+- hideKeyboard
+- tapOn:
+    id: "tab-Accueil"
+- takeScreenshot: shots/10-home-after
+- tapOn:
+    id: "mini-play"
