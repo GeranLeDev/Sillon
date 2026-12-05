@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Lance le parcours Maestro depuis un état connu : efface les données d'usage de Sillon
+# (playlists, likes, écoutes récentes, session de lecture) mais garde les mp3 de Documents.
+# Sans ça, la session restaurée au lancement change ce que fait « Lecture » sur l'album,
+# et chaque passage ajoute une playlist « Road trip » de plus.
+#
+# Usage : maestro/run.sh [UDID du simulateur, défaut : booted]
+set -euo pipefail
+DEVICE="${1:-booted}"
+BUNDLE_ID="dev.geranle.sillon"
+cd "$(dirname "$0")"
+
+data="$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)"
+xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
+rm -f "$data/Library/Application Support/Sillon/user.json"
+# Passer par cfprefsd du simulateur : modifier le .plist directement ne vide pas son cache,
+# et l'appli relirait l'ancienne session.
+xcrun simctl spawn "$DEVICE" defaults delete "$data/Library/Preferences/$BUNDLE_ID" session 2>/dev/null || true
+
+export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+[[ "$DEVICE" == "booted" ]] && exec maestro test parcours.yaml
+exec maestro --device "$DEVICE" test parcours.yaml
