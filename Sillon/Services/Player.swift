@@ -40,8 +40,9 @@ final class Player {
             }
         }
         NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main) { [weak self] n in
+            let ended = ObjectIdentifier(n.object as AnyObject)
             MainActor.assumeIsolated {
-                guard let self, (n.object as? AVPlayerItem) === self.player.currentItem else { return }
+                guard let self, let item = self.player.currentItem, ObjectIdentifier(item) == ended else { return }
                 self.itemEnded()
             }
         }
