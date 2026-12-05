@@ -9,8 +9,8 @@ import UIKit
 @MainActor
 @Observable
 final class Library {
-    static let audioExtensions: Set<String> = ["mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "caf", "alac"]
-    static let imageExtensions = ["jpg", "jpeg", "png", "heic", "webp"]
+    nonisolated static let audioExtensions: Set<String> = ["mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "caf", "alac"]
+    nonisolated static let imageExtensions = ["jpg", "jpeg", "png", "heic", "webp"]
 
     private(set) var tracks: [Track] = []
     private(set) var albums: [Album] = []
@@ -141,12 +141,8 @@ final class Library {
     }
 
     nonisolated private static func scanDocuments(previous: [String: CacheEntry]) async -> [String: CacheEntry] {
-        let fm = FileManager.default
         let root = LibraryPaths.documents.standardizedFileURL
-        guard let en = fm.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
-                                     options: [.skipsHiddenFiles]) else { return [:] }
-        var files: [URL] = []
-        for case let u as URL in en where audioExtensions.contains(u.pathExtension.lowercased()) { files.append(u) }
+        let files = audioFiles(in: root)
 
         var out: [String: CacheEntry] = [:]
         for u in files {
@@ -162,6 +158,15 @@ final class Library {
             }
         }
         return out
+    }
+
+    /// Synchronous so the directory enumerator is not iterated from an async context.
+    nonisolated private static func audioFiles(in root: URL) -> [URL] {
+        guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        var files: [URL] = []
+        for case let u as URL in en where audioExtensions.contains(u.pathExtension.lowercased()) { files.append(u) }
+        return files
     }
 
     nonisolated private static func relativePath(_ u: URL, root: URL) -> String {
