@@ -4,7 +4,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+### Ajouts
+
+- Script `scripts/yt-to-sillon.sh` : liste de liens ou de titres → mp3 avec tags et pochette, copiés dans Sillon (iPhone, simulateur ou dossier local).
+
 ### Corrections
+
+- Après un nouveau scan, le lecteur affiche les tags et la pochette à jour des titres en file d'attente.
 
 - Scan de la bibliothèque et fin de titre compatibles avec le mode Swift 6 (plus aucun avertissement de concurrence).
 - Parcours Maestro : suppression de `hideKeyboard`, qui échouait quand le simulateur utilise le clavier du Mac.

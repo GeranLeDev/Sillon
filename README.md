@@ -43,6 +43,32 @@ Finder → ton iPhone → onglet **Fichiers** → glisse tes fichiers sur **Sill
 
 Aussi possible : bouton **+ → Importer des fichiers** dans Bibliothèque (depuis l'app Fichiers / iCloud Drive).
 
+## Importer une liste depuis YouTube
+
+`scripts/yt-to-sillon.sh` lit un fichier texte et, pour chaque ligne, retrouve la vidéo sur YouTube, la télécharge en mp3 (tags + miniature recadrée en pochette carrée) puis la copie dans Sillon, une par une.
+
+```text
+# ma-liste.txt : une ligne par morceau
+https://www.youtube.com/watch?v=XXXXXXXXXXX
+https://www.youtube.com/playlist?list=YYYYYYYY
+Artiste - Titre
+```
+
+```sh
+brew install yt-dlp ffmpeg
+scripts/yt-to-sillon.sh ma-liste.txt                    # mp3 dans ~/Music/Sillon, à glisser via le Finder
+scripts/yt-to-sillon.sh ma-liste.txt --iphone "iPhone de user"   # copie directe sur l'iPhone
+scripts/yt-to-sillon.sh ma-liste.txt --sim              # copie dans le simulateur démarré
+```
+
+- Un lien est utilisé tel quel. Pour une playlist, tous ses morceaux sont pris. Une autre ligne est cherchée sur YouTube (1er résultat).
+- Un titre de vidéo « Artiste - Titre » donne l'artiste et le titre. Les mentions « (Official Video) », « [Lyrics] »… sont retirées.
+- Les morceaux déjà téléchargés sont ignorés (`~/Music/Sillon/.archive.txt`). Les lignes en échec sont listées dans `echecs.txt`, à repasser au script.
+- `--iphone` demande Sillon déjà installé depuis Xcode et l'iPhone branché (ou sur le même Wi-Fi) et déverrouillé. Le nom est celui affiché par `xcrun devicectl list devices`.
+- Rouvre Sillon pour voir les nouveaux morceaux.
+
+N'utilise ce script que pour du contenu que tu as le droit de télécharger (tes propres vidéos, musique libre de droits ou sous licence Creative Commons…). Les conditions d'utilisation de YouTube interdisent en général le téléchargement.
+
 ## Tests
 
 Le parcours de bout en bout est décrit dans `maestro/parcours.yaml` (accueil, album, lecteur, file d'attente, bibliothèque, recherche).
@@ -59,5 +85,6 @@ Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) : organisation du code et flux de données.
+- [Script d'import YouTube](scripts/yt-to-sillon.sh) : `--help` pour l'aide.
 - [Contribuer](docs/CONTRIBUTING.md) : branches, commits et vérification.
 - [Historique des versions](CHANGELOG.md).
