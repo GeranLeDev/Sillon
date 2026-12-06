@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 ### Ajouts
 
 - Fondu enchaîné réglable de 0 à 12 s (écran Réglages, roue dentée de l'accueil) : la fin d'un titre se mêle au début du suivant.
+- Radio d'un titre (menu « … » → Lancer la radio) : le titre, puis le même artiste mêlé aux titres des playlists où il apparaît, complétés par les titres likés.
 
 ## [1.1.0] - 2026-12-06
 
