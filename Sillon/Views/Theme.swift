@@ -7,6 +7,7 @@ enum Theme {
     static let elevated2 = Color(red: 0.17, green: 0.17, blue: 0.17)
     static let secondary = Color(white: 0.70)
     static let tertiary = Color(white: 0.48)
+    static let likedTint = Color(red: 0.32, green: 0.22, blue: 0.78)
 
     static let tilePalette: [Color] = [
         Color(red: 0.86, green: 0.16, blue: 0.48), Color(red: 0.15, green: 0.40, blue: 0.86),
@@ -14,9 +15,9 @@ enum Theme {
         Color(red: 0.10, green: 0.55, blue: 0.48), Color(red: 0.73, green: 0.18, blue: 0.20),
         Color(red: 0.30, green: 0.47, blue: 0.20), Color(red: 0.55, green: 0.35, blue: 0.25),
     ]
-    static func tileColor(_ s: String) -> Color {
-        tilePalette[abs(s.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }) % tilePalette.count]
-    }
+    /// Same value on every launch (unlike hashValue), for stable colours and mix order.
+    static func stableHash(_ s: String) -> Int { abs(s.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }) }
+    static func tileColor(_ s: String) -> Color { tilePalette[stableHash(s) % tilePalette.count] }
 }
 
 /// Cover image with a soft placeholder; loads off the main thread.
