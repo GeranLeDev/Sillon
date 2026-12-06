@@ -17,6 +17,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - « Titres likés » garde sa teinte violette.
 - Accueil : rangée « Vos playlists », « Vos mix » générés par artiste, albums d'au moins deux titres, artistes classés par nombre de titres.
 - Bibliothèque : tri (récents, alphabétique, nombre de titres), affichage en liste ou en grille, et vue par défaut sans les singles.
+- Lignes de titres aux proportions de Spotify sur iPhone : 64 pt de haut, titre en 17 pt demi-gras, artiste en 14 pt.
 
 ### Corrections
 
