@@ -55,6 +55,36 @@ final class Library {
     func tracks(_ ids: [String]) -> [Track] { ids.compactMap { byID[$0] } }
     func isFavorite(_ t: Track) -> Bool { favorites.contains(t.id) }
     var favoriteTracks: [Track] { tracks(favorites) }
+
+    /// A radio built from one song: the song first, then a mix of the same artist and of
+    /// songs that share a playlist with it (then the liked songs), topped up with the rest.
+    func radio(for seed: Track, limit: Int = 50) -> [Track] {
+        func primary(_ t: Track) -> String { t.artist.components(separatedBy: ", ").first ?? t.artist }
+        let artist = primary(seed)
+        var used: Set<String> = [seed.id]
+        let sameArtist = tracks.filter { primary($0) == artist && used.insert($0.id).inserted }.shuffled()
+        let around = Set([seed.id] + sameArtist.map(\.id))
+        // Playlists keep a mood; the liked songs mix every style, so they only top up.
+        let lists = playlists.map(\.trackIDs).filter { !around.isDisjoint(with: $0) }
+        let fromLists = tracks(lists.flatMap { $0 }).filter { used.insert($0.id).inserted }.shuffled()
+        let fromLiked = around.isDisjoint(with: favorites) ? []
+            : tracks(favorites).filter { used.insert($0.id).inserted }.shuffled()
+        let related = fromLists + fromLiked
+        // One song of the artist for every two related songs, like a radio that keeps the mood.
+        var mix: [Track] = [seed]
+        var a = sameArtist.makeIterator(), r = related.makeIterator()
+        while mix.count < limit {
+            var added = false
+            if let x = r.next() { mix.append(x); added = true }
+            if mix.count < limit, let x = r.next() { mix.append(x); added = true }
+            if mix.count < limit, let x = a.next() { mix.append(x); added = true }
+            if !added { break }
+        }
+        if mix.count < min(limit, 20) {
+            mix += tracks.filter { used.insert($0.id).inserted }.shuffled().prefix(min(limit, 20) - mix.count)
+        }
+        return mix
+    }
     var recentTracks: [Track] { tracks(recent) }
     var recentlyAdded: [Track] { tracks.sorted { $0.dateAdded > $1.dateAdded } }
 
