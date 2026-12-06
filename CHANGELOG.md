@@ -11,6 +11,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 - Script `scripts/yt-to-sillon.sh` : liste de liens ou de titres → mp3 avec tags et pochette, copiés dans Sillon (iPhone, simulateur ou dossier local).
 
+### Interface
+
+- Pages d'album, de playlist et d'artiste façon Spotify : la pochette rétrécit et s'efface au défilement, puis la barre du haut prend la couleur de la pochette avec le titre et un bouton lecture.
+- « Titres likés » garde sa teinte violette.
+- Accueil : rangée « Vos playlists », « Vos mix » générés par artiste, albums d'au moins deux titres, artistes classés par nombre de titres.
+- Bibliothèque : tri (récents, alphabétique, nombre de titres), affichage en liste ou en grille, et vue par défaut sans les singles.
+
 ### Corrections
 
 - Parcours Maestro fiable : `maestro/run.sh` repart d'un état connu (session effacée via cfprefsd, playlists et likes remis à zéro) et le parcours fait défiler la liste jusqu'aux titres à ajouter.
