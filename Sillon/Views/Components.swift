@@ -53,12 +53,15 @@ struct TrackRow: View {
     var showArt = true
     var number: Int? = nil
     var onRemove: (() -> Void)? = nil
+    /// Called when the row starts playing (search remembers it).
+    var onPlay: (() -> Void)? = nil
     @Environment(Player.self) private var player
     @State private var addTo: Track?
 
     var body: some View {
         HStack(spacing: 4) {
             Button {
+                onPlay?()
                 if player.current?.id == track.id { player.togglePlay() }
                 else { player.play(context, startAt: track, context: contextName, shuffled: false) }
             } label: {
@@ -276,3 +279,65 @@ extension Array where Element == Track {
 }
 
 func titresCount(_ n: Int) -> String { n == 1 ? "1 titre" : "\(n) titres" }
+
+/// Order of the songs in a playlist, remembered per playlist.
+enum TrackSort: String, CaseIterable {
+    case custom, recent, title, artist, album
+
+    func label(liked: Bool) -> String {
+        switch self {
+        case .custom: return liked ? "Ajout récent" : "Ordre personnalisé"
+        case .recent: return "Ajout récent"
+        case .title: return "Titre"
+        case .artist: return "Artiste"
+        case .album: return "Album"
+        }
+    }
+
+    /// `tracks` come in the playlist's own order (oldest added first; newest first for liked songs).
+    func apply(_ tracks: [Track]) -> [Track] {
+        func by(_ k: (Track) -> String) -> [Track] {
+            tracks.sorted { k($0).localizedStandardCompare(k($1)) == .orderedAscending }
+        }
+        switch self {
+        case .custom: return tracks
+        case .recent: return tracks.reversed()
+        case .title: return by(\.title)
+        case .artist: return by { "\($0.artist) \($0.album) \($0.title)" }
+        case .album: return by { "\($0.album) \(String(format: "%03d", $0.trackNumber ?? 0)) \($0.title)" }
+        }
+    }
+
+    private static let key = "playlistSort"
+    static func stored(for id: String) -> TrackSort {
+        (UserDefaults.standard.dictionary(forKey: key)?[id] as? String).flatMap(TrackSort.init) ?? .custom
+    }
+    static func store(_ s: TrackSort, for id: String) {
+        var d = UserDefaults.standard.dictionary(forKey: key) ?? [:]
+        d[id] = s.rawValue
+        UserDefaults.standard.set(d, forKey: key)
+    }
+}
+
+/// "Trier" button above the songs of a playlist.
+struct SortBar: View {
+    @Binding var sort: TrackSort
+    var liked = false
+
+    var body: some View {
+        let options = liked ? TrackSort.allCases.filter { $0 != .recent } : TrackSort.allCases
+        Menu {
+            Picker("Trier par", selection: $sort) {
+                ForEach(options, id: \.self) { Text($0.label(liked: liked)).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .bold))
+                Text(sort.label(liked: liked)).font(.app(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(Theme.secondary)
+            .padding(.vertical, 6)
+        }
+        .accessibilityIdentifier("sort-tracks")
+    }
+}

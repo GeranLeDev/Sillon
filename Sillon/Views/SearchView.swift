@@ -2,7 +2,9 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(Library.self) private var library
+    @Environment(Player.self) private var player
     @State private var query = ""
+    @State private var recents = RecentSearches()
     @FocusState private var focused: Bool
 
     private func match(_ s: String) -> Bool {
@@ -31,7 +33,10 @@ struct SearchView: View {
                 .frame(height: 46)
                 .background(.white, in: RoundedRectangle(cornerRadius: 6))
 
-                if query.isEmpty { browse } else { results }
+                if query.isEmpty {
+                    if !recentRows.isEmpty { recentSection }
+                    browse
+                } else { results }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -74,21 +79,94 @@ struct SearchView: View {
                 NavigationLink(value: Route.artist(a.name)) {
                     resultRow(AnyView(Artwork(key: a.artworkKey, seed: a.name, cornerRadius: 0, symbol: "person.fill").clipShape(Circle())), a.name, "Artiste")
                 }
+                .simultaneousGesture(TapGesture().onEnded { recents.add(.artist(a.name)) })
+                .accessibilityIdentifier("result-\(a.name)")
             }
             ForEach(albums) { a in
                 NavigationLink(value: Route.album(a.id)) {
                     resultRow(AnyView(Artwork(key: a.artworkKey, seed: a.name)), a.name, "Album • \(a.artist)")
                 }
+                .simultaneousGesture(TapGesture().onEnded { recents.add(.album(a.id)) })
+                .accessibilityIdentifier("result-\(a.name)")
             }
             ForEach(playlists) { p in
                 NavigationLink(value: Route.playlist(p.id)) {
                     resultRow(AnyView(PlaylistArtwork(keys: library.tracks(p.trackIDs).map(\.artworkKey), seed: p.name)), p.name, "Playlist")
                 }
+                .simultaneousGesture(TapGesture().onEnded { recents.add(.playlist(p.id)) })
+                .accessibilityIdentifier("result-\(p.name)")
             }
             ForEach(songs) { t in
-                TrackRow(track: t, context: songs, contextName: "Recherche « \(query) »")
+                TrackRow(track: t, context: songs, contextName: "Recherche « \(query) »", onPlay: { recents.add(.song(t.id)) })
             }
         }
+    }
+
+    /// Recent items that still exist in the library, with how to show and open them.
+    private var recentRows: [(item: RecentItem, art: AnyView, title: String, sub: String, route: Route?, track: Track?)] {
+        recents.items.compactMap { item in
+            switch item {
+            case .song(let id):
+                guard let t = library.track(id) else { return nil }
+                return (item, AnyView(Artwork(key: t.artworkKey, seed: t.album)), t.title, "Titre • \(t.artist)", nil, t)
+            case .album(let id):
+                guard let a = library.albums.first(where: { $0.id == id }) else { return nil }
+                return (item, AnyView(Artwork(key: a.artworkKey, seed: a.name)), a.name, "Album • \(a.artist)", .album(id), nil)
+            case .artist(let name):
+                guard let a = library.artist(named: name) else { return nil }
+                return (item, AnyView(Artwork(key: a.artworkKey, seed: a.name, cornerRadius: 0, symbol: "person.fill").clipShape(Circle())), a.name, "Artiste", .artist(name), nil)
+            case .playlist(let id):
+                guard let p = library.playlists.first(where: { $0.id == id }) else { return nil }
+                return (item, AnyView(PlaylistArtwork(keys: library.tracks(p.trackIDs).map(\.artworkKey), seed: p.name)), p.name, "Playlist", .playlist(id), nil)
+            }
+        }
+    }
+
+    private var recentSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Recherches récentes").font(.app(size: 18, weight: .bold)).padding(.bottom, 4)
+            ForEach(recentRows, id: \.item) { r in
+                HStack(spacing: 0) {
+                    Group {
+                        if let route = r.route {
+                            NavigationLink(value: route) { recentRow(r.art, r.title, r.sub) }
+                                .simultaneousGesture(TapGesture().onEnded { recents.add(r.item) })
+                        } else if let t = r.track {
+                            Button { recents.add(r.item); player.play([t], context: t.title) } label: { recentRow(r.art, r.title, r.sub) }
+                        }
+                    }
+                    .accessibilityIdentifier("recent-\(r.title)")
+                    Button { withAnimation(.snappy) { recents.remove(r.item) } } label: {
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.secondary)
+                            .frame(width: 40, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("recent-remove-\(r.title)")
+                }
+            }
+            Button { withAnimation(.snappy) { recents.clear() } } label: {
+                Text("Effacer les recherches récentes").font(.app(size: 14, weight: .bold))
+                    .padding(.horizontal, 16).padding(.vertical, 9)
+                    .overlay(Capsule().stroke(Theme.secondary))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
+            .accessibilityIdentifier("recent-clear")
+        }
+        .padding(.bottom, 12)
+    }
+
+    private func recentRow(_ art: AnyView, _ title: String, _ sub: String) -> some View {
+        HStack(spacing: 12) {
+            art.frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.app(size: 16, weight: .semibold)).lineLimit(1)
+                Text(sub).font(.app(size: 14, weight: .medium)).foregroundStyle(Theme.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .contentShape(Rectangle())
     }
 
     private func resultRow(_ art: AnyView, _ title: String, _ sub: String) -> some View {

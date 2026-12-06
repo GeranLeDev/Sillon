@@ -1,0 +1,68 @@
+# Recherches récentes puis tri d'une playlist (« Road trip » vient de parcours.yaml).
+appId: dev.geranle.sillon
+---
+- launchApp:
+    arguments:
+      SillonMuted: true
+- tapOn:
+    id: "tab-Rechercher"
+- tapOn:
+    id: "search-field"
+- inputText: "Orage"
+- tapOn:
+    id: "track-Orage"
+- eraseText: 10
+- inputText: "Litt"
+- tapOn:
+    id: "result-Littoral"
+- assertVisible: "Aube"
+- swipe:
+    start: 2%, 45%
+    end: 85%, 45%
+    duration: 400
+- eraseText: 10
+- assertVisible: "Recherches récentes"
+- assertVisible:
+    id: "recent-Orage"
+    below:
+      id: "recent-Littoral"
+- takeScreenshot: shots/19-recent-searches
+- tapOn:
+    id: "recent-remove-Orage"
+- assertNotVisible:
+    id: "recent-Orage"
+- assertVisible:
+    id: "recent-Littoral"
+- tapOn:
+    id: "recent-clear"
+- assertNotVisible: "Recherches récentes"
+# Tri de la playlist, retenu après relance
+- tapOn:
+    id: "tab-Bibliothèque"
+- tapOn:
+    id: "lib-Road trip"
+- assertVisible:
+    id: "track-Nuit blanche"
+    below:
+      id: "track-Orage"
+- tapOn:
+    id: "sort-tracks"
+- tapOn: "Titre"
+- assertVisible:
+    id: "track-Orage"
+    below:
+      id: "track-Nuit blanche"
+- takeScreenshot: shots/20-playlist-sorted
+- stopApp
+- launchApp:
+    arguments:
+      SillonMuted: true
+- tapOn:
+    id: "tab-Bibliothèque"
+- tapOn:
+    id: "lib-Road trip"
+- assertVisible: "Titre"
+- assertVisible:
+    id: "track-Orage"
+    below:
+      id: "track-Nuit blanche"
