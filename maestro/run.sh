@@ -15,7 +15,7 @@ xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
 rm -f "$data/Library/Application Support/Sillon/user.json"
 # Passer par cfprefsd du simulateur : modifier le .plist directement ne vide pas son cache,
 # et l'appli relirait l'ancienne session.
-for key in session crossfade; do
+for key in session crossfade recentSearches playlistSort; do
   xcrun simctl spawn "$DEVICE" defaults delete "$data/Library/Preferences/$BUNDLE_ID" "$key" 2>/dev/null || true
 done
 
@@ -23,7 +23,7 @@ done
 cp fixtures/*.lrc "$data/Documents/"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 args=(); [[ "$DEVICE" == "booted" ]] || args=(--device "$DEVICE")
-for flow in parcours.yaml minuteur.yaml fondu.yaml radio.yaml; do
+for flow in parcours.yaml minuteur.yaml fondu.yaml radio.yaml recherche.yaml; do
   # Repartir d'une appli fermée pour chaque parcours.
   xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
   maestro ${args[@]+"${args[@]}"} test "$flow"
