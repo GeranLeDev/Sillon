@@ -11,6 +11,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 - Script `scripts/yt-to-sillon.sh` : liste de liens ou de titres → mp3 avec tags et pochette, copiés dans Sillon (iPhone, simulateur ou dossier local).
 
+### Outils
+
+- `scripts/auto-renew` : réinstallation automatique de Sillon sur l'iPhone avant l'expiration de la signature gratuite, par câble ou en Wi-Fi, avec notification.
+
 ### Interface
 
 - Lecteur plein écran façon Spotify : sous les commandes, cartes « Paroles », « À propos de l'artiste » et « À suivre », bouton partager.
