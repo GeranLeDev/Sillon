@@ -4,11 +4,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.1.0] - 2026-12-06
+
 ### Ajouts
 
 - Import de playlists : Sillon lit les fichiers `.m3u` / `.m3u8` de son dossier et crée ou met à jour les playlists correspondantes (ou les Titres likés).
 - Script : lignes exportées de Spotify (`Artistes ¦ Titre ¦ Album`) avec tags repris de Spotify, options `--playlist` et `--liked`.
-
 - Script `scripts/yt-to-sillon.sh` : liste de liens ou de titres → mp3 avec tags et pochette, copiés dans Sillon (iPhone, simulateur ou dossier local).
 
 ### Outils
