@@ -13,6 +13,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ### Interface
 
+- Lecteur plein écran façon Spotify : sous les commandes, cartes « Paroles », « À propos de l'artiste » et « À suivre », bouton partager.
+- Paroles synchronisées : fichiers `.lrc` à côté des mp3, sinon LRCLIB (mis en cache). Carte qui suit la chanson et vue plein écran (lignes chantées en blanc, suivantes en sombre, défilement automatique, toucher une ligne pour y sauter). Proportions et couleurs mesurées sur des captures de Spotify.
+
 - Pages d'album, de playlist et d'artiste façon Spotify : la pochette rétrécit et s'efface au défilement, puis la barre du haut prend la couleur de la pochette avec le titre et un bouton lecture.
 - « Titres likés » garde sa teinte violette.
 - Accueil : rangée « Vos playlists », « Vos mix » générés par artiste, albums d'au moins deux titres, artistes classés par nombre de titres.
@@ -21,6 +24,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - Police Figtree (licence SIL OFL, fichier de licence fourni dans `Sillon/Resources/Fonts`) dans toute l'interface, au gras plus léger que la police système ; titres des lignes en 18 pt et artistes en 15 pt pour garder la largeur mesurée sur Spotify.
 
 ### Corrections
+
+- Les pochettes remplies (image rognée) ne captent plus les touchers hors de leur cadre : la photo de l'artiste masquait le bouton de la file d'attente.
 
 - Les tests Maestro lancent l'appli en mode silencieux (`SillonMuted`) : la lecture tourne sans son.
 

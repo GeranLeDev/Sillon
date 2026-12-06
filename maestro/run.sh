@@ -17,6 +17,8 @@ rm -f "$data/Library/Application Support/Sillon/user.json"
 # et l'appli relirait l'ancienne session.
 xcrun simctl spawn "$DEVICE" defaults delete "$data/Library/Preferences/$BUNDLE_ID" session 2>/dev/null || true
 
+# Paroles de test (texte original) pour « Houle » : vérifie la lecture des .lrc locaux.
+cp fixtures/*.lrc "$data/Documents/"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 [[ "$DEVICE" == "booted" ]] && exec maestro test parcours.yaml
 exec maestro --device "$DEVICE" test parcours.yaml

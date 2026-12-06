@@ -81,72 +81,129 @@ struct NowPlayingView: View {
     @State private var dragY: CGFloat = 0
     @State private var showQueue = false
     @State private var addTo: Track?
+    @State private var lyrics: Lyrics?
+    @State private var showLyrics = false
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [tint, tint.mix(with: .black, by: 0.75), .black], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            if let t = player.current {
-                VStack(spacing: 0) {
-                    header
-                    Spacer(minLength: 16)
-                    Artwork(key: t.artworkKey, seed: t.album, cornerRadius: 8)
-                        .aspectRatio(1, contentMode: .fit)
-                        .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
-                        .scaleEffect(player.isPlaying ? 1 : 0.9)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: player.isPlaying)
-                        .gesture(DragGesture(minimumDistance: 25).onEnded { v in
-                            if v.translation.width < -60 { player.next() } else if v.translation.width > 60 { player.previous() }
-                        })
-                        .id(t.id)
-                        .transition(.opacity)
-                    Spacer(minLength: 24)
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(t.title).font(.app(size: 22, weight: .bold)).lineLimit(1)
-                            Button { router.open(.artist(t.artist)) } label: {
-                                Text(t.artist).font(.app(size: 16)).foregroundStyle(Theme.secondary).lineLimit(1)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let t = player.current {
+                        mainPanel(t, size: geo.size)
+                            .frame(height: geo.size.height)
+                            .padding(.horizontal, 24)
+                        // Cards under the player, as on Spotify: lyrics, artist, up next.
+                        VStack(spacing: 16) {
+                            if let lyrics {
+                                LyricsCard(lyrics: lyrics, color: Theme.lyricsColor(tint)) { showLyrics = true }
                             }
+                            ArtistCard(track: t)
+                            if !player.upNext.isEmpty { UpNextCard { showQueue = true } }
                         }
-                        Spacer()
-                        Button { library.toggleFavorite(t) } label: {
-                            Image(systemName: library.isFavorite(t) ? "checkmark.circle.fill" : "plus.circle")
-                                .font(.system(size: 26))
-                                .foregroundStyle(library.isFavorite(t) ? Theme.accent : .white)
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .buttonStyle(PressScale())
-                        .accessibilityIdentifier("player-like")
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 32)
                     }
-                    Scrubber().padding(.top, 18)
-                    controls.padding(.top, 6)
-                    HStack {
-                        Image(systemName: "hifispeaker").font(.system(size: 17)).foregroundStyle(Theme.secondary)
-                        Spacer()
-                        Button { showQueue = true } label: {
-                            Image(systemName: "list.bullet").font(.system(size: 19))
-                        }
-                        .accessibilityIdentifier("open-queue")
-                    }
-                    .padding(.top, 14)
-                    .padding(.bottom, 8)
                 }
-                .padding(.horizontal, 24)
                 .foregroundStyle(.white)
+            }
+            .scrollIndicators(.hidden)
+            .background {
+                LinearGradient(colors: [tint, tint.mix(with: .black, by: 0.75), .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea()
+                    .background(Color.black.ignoresSafeArea())
             }
         }
         .offset(y: max(0, dragY))
-        .gesture(DragGesture().onChanged { dragY = $0.translation.height }.onEnded { v in
-            if v.translation.height > 140 || v.predictedEndTranslation.height > 400 { dismiss() }
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { dragY = 0 }
-        })
         .task(id: player.current?.artworkKey) {
             let c = await ArtworkStore.shared.color(for: player.current?.artworkKey)
             withAnimation(.easeInOut(duration: 0.5)) { tint = c ?? Theme.elevated2 }
         }
+        .task(id: player.current?.id) {
+            lyrics = nil
+            guard let t = player.current else { return }
+            let l = await LyricsStore.shared.lyrics(for: t)
+            if player.current?.id == t.id { withAnimation(.easeOut(duration: 0.25)) { lyrics = l } }
+        }
         .sheet(isPresented: $showQueue) { QueueView().presentationDetents([.large]).presentationBackground(Theme.background) }
         .sheet(item: $addTo) { AddToPlaylistSheet(track: $0) }
+        .fullScreenCover(isPresented: $showLyrics) {
+            if let lyrics { LyricsFullView(lyrics: lyrics, color: Theme.lyricsColor(tint)) }
+        }
         .onChange(of: player.current == nil) { _, empty in if empty { dismiss() } }
+    }
+
+    /// Pull the top part down to close the player.
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 15).onChanged { v in
+            if v.translation.height > abs(v.translation.width) { dragY = v.translation.height }
+        }.onEnded { v in
+            if v.translation.height > 140 || v.predictedEndTranslation.height > 400 { dismiss() }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { dragY = 0 }
+        }
+    }
+
+    private func mainPanel(_ t: Track, size: CGSize) -> some View {
+        // Header, title, scrubber and controls need about 370 pt; the cover gets the rest.
+        let side = max(160, min(size.width - 48, size.height - 370))
+        return VStack(spacing: 0) {
+            header.contentShape(Rectangle()).gesture(dismissDrag)
+            Spacer(minLength: 16)
+            Artwork(key: t.artworkKey, seed: t.album, cornerRadius: 8)
+                .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
+                .scaleEffect(player.isPlaying ? 1 : 0.9)
+                .animation(.spring(response: 0.45, dampingFraction: 0.75), value: player.isPlaying)
+                .gesture(DragGesture(minimumDistance: 25).onChanged { v in
+                    if v.translation.height > abs(v.translation.width) { dragY = v.translation.height }
+                }.onEnded { v in
+                    if abs(v.translation.width) > abs(v.translation.height) {
+                        if v.translation.width < -60 { player.next() } else if v.translation.width > 60 { player.previous() }
+                    } else if v.translation.height > 140 || v.predictedEndTranslation.height > 400 { dismiss() }
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { dragY = 0 }
+                })
+                .id(t.id)
+                .transition(.opacity)
+                .frame(width: side, height: side)
+            Spacer(minLength: 24)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(t.title).font(.app(size: 22, weight: .bold)).lineLimit(1)
+                    Button { router.open(.artist(t.artist)) } label: {
+                        Text(t.artist).font(.app(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    }
+                }
+                Spacer()
+                Button { library.toggleFavorite(t) } label: {
+                    Image(systemName: library.isFavorite(t) ? "checkmark.circle.fill" : "plus.circle")
+                        .font(.system(size: 26))
+                        .foregroundStyle(library.isFavorite(t) ? Theme.accent : .white)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(PressScale())
+                .accessibilityIdentifier("player-like")
+            }
+            Scrubber().padding(.top, 18)
+            controls.padding(.top, 6)
+            HStack {
+                Image(systemName: "hifispeaker").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7))
+                Spacer()
+                ShareLink(item: "\(t.title) — \(t.artist)") {
+                    Image(systemName: "square.and.arrow.up").font(.system(size: 19))
+                }
+                .padding(.trailing, 22)
+                Button { showQueue = true } label: {
+                    Image(systemName: "list.bullet").font(.system(size: 19))
+                }
+                .accessibilityIdentifier("open-queue")
+            }
+            .padding(.top, 14)
+            // Hint that there is more below (lyrics, artist), like Spotify's peek.
+            Image(systemName: "chevron.compact.down").font(.system(size: 22, weight: .medium))
+                .foregroundStyle(.white.opacity(lyrics == nil ? 0.25 : 0.6))
+                .padding(.top, 6)
+                .padding(.bottom, 4)
+        }
     }
 
     private var header: some View {

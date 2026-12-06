@@ -14,6 +14,15 @@ enum Theme {
     static let elevated2 = Color(red: 0.17, green: 0.17, blue: 0.17)
     static let secondary = Color(white: 0.70)
     static let tertiary = Color(white: 0.48)
+    /// Lyrics background: the cover colour as a muted tone that carries white and black text.
+    static func lyricsColor(_ tint: Color) -> Color {
+        let ui = UIColor(tint)
+        var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+        // Measured on Spotify: a muted, fairly light tone (about 45 % saturation, 68 % brightness).
+        if sat < 0.12 { return Color(white: 0.38) }
+        return Color(hue: h, saturation: min(max(sat, 0.38), 0.55), brightness: min(max(b, 0.58), 0.70))
+    }
     static let likedTint = Color(red: 0.32, green: 0.22, blue: 0.78)
 
     static let tilePalette: [Color] = [
@@ -51,6 +60,8 @@ struct Artwork: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            // Clipping hides the overflow of a filled image but not its touch area: limit it too.
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .task(id: key) {
                 guard let key else { image = nil; return }
                 if let c = ArtworkStore.shared.cached(key) { image = c; return }

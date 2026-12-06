@@ -26,6 +26,24 @@ appId: dev.geranle.sillon
 - takeScreenshot: shots/06-queue
 - tapOn: "OK"
 - takeScreenshot: shots/06b-after-queue
+- scrollUntilVisible:
+    element:
+      id: "lyrics-card"
+    direction: DOWN
+- assertVisible: "Paroles"
+- takeScreenshot: shots/06c-lyrics-card
+- tapOn:
+    id: "lyrics-expand"
+- assertVisible:
+    id: "lyrics-full"
+- assertVisible: "Les mouettes comptent les bateaux"
+- takeScreenshot: shots/06d-lyrics-full
+- tapOn:
+    id: "close-lyrics"
+- scrollUntilVisible:
+    element:
+      id: "close-player"
+    direction: UP
 - tapOn:
     id: "close-player"
 - tapOn:
