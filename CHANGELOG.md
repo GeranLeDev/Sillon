@@ -17,6 +17,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ### Interface
 
+- Minuteur de sommeil dans le menu « … » du lecteur : 5 à 60 minutes ou fin du titre, fondu sur les 8 dernières secondes, lune et temps restant sous les commandes.
+
 - Lecteur plein écran façon Spotify : sous les commandes, cartes « Paroles », « À propos de l'artiste » et « À suivre », bouton partager.
 - Paroles synchronisées : fichiers `.lrc` à côté des mp3, sinon LRCLIB (mis en cache). Carte qui suit la chanson et vue plein écran (lignes chantées en blanc, suivantes en sombre, défilement automatique, toucher une ligne pour y sauter). Proportions et couleurs mesurées sur des captures de Spotify.
 

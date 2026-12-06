@@ -104,7 +104,7 @@ xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Sillon.ap
 maestro/run.sh   # remet à zéro playlists, likes et session (garde les mp3) puis lance le parcours
 ```
 
-Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours attend un album « Littoral » (Aube, Houle, Écume) et les titres « Orage », « Nuit blanche » et « Métro 2h ». Passe toujours par `maestro/run.sh` : la session restaurée au lancement et les playlists des passages précédents changent sinon le comportement du parcours.
+Les captures sont écrites dans `maestro/shots/` (ignoré par git). Le parcours attend un album « Littoral » (Aube, Houle, Écume) et les titres « Orage », « Nuit blanche » et « Métro 2h ». `run.sh` enchaîne `parcours.yaml` puis `minuteur.yaml` (minuteur de sommeil accéléré : 1 min = 1 s). Passe toujours par `maestro/run.sh` : la session restaurée au lancement et les playlists des passages précédents changent sinon le comportement du parcours.
 
 ## Documentation
 

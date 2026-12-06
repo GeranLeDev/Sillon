@@ -187,6 +187,11 @@ struct NowPlayingView: View {
             controls.padding(.top, 6)
             HStack {
                 Image(systemName: "hifispeaker").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7))
+                if player.sleepTimerActive {
+                    Menu { SleepTimerItems() } label: { SleepTimerBadge() }
+                        .padding(.leading, 20)
+                        .accessibilityIdentifier("sleep-badge")
+                }
                 Spacer()
                 ShareLink(item: "\(t.title) — \(t.artist)") {
                     Image(systemName: "square.and.arrow.up").font(.system(size: 19))
@@ -219,7 +224,10 @@ struct NowPlayingView: View {
             if let t = player.current {
                 Menu {
                     TrackMenuItems(track: t, addTo: $addTo, inPlayer: true)
+                    Divider()
+                    Menu { SleepTimerItems() } label: { Label("Minuteur de sommeil", systemImage: "moon") }
                 } label: { Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 36, height: 36) }
+                .accessibilityIdentifier("player-menu")
             }
         }
         .padding(.top, 6)
@@ -338,5 +346,38 @@ struct QueueView: View {
 
     private func sectionTitle(_ s: String) -> some View {
         Text(s).font(.app(size: 17, weight: .bold)).foregroundStyle(.white).textCase(nil)
+    }
+}
+
+
+/// Choices of the sleep timer, as on Spotify.
+struct SleepTimerItems: View {
+    @Environment(Player.self) private var player
+    var body: some View {
+        ForEach([5, 10, 15, 30, 45, 60], id: \.self) { m in
+            Button(m == 60 ? "1 heure" : "\(m) minutes") { player.setSleepTimer(minutes: m) }
+        }
+        Button("Fin du titre") { player.setSleepAtTrackEnd() }
+        if player.sleepTimerActive {
+            Button("Désactiver le minuteur", role: .destructive) { player.cancelSleepTimer() }
+        }
+    }
+}
+
+/// Moon and time left, shown under the controls while the timer runs.
+struct SleepTimerBadge: View {
+    @Environment(Player.self) private var player
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            HStack(spacing: 5) {
+                Image(systemName: "moon.fill").font(.system(size: 15))
+                if let d = player.sleepDeadline {
+                    Text(max(0, d.timeIntervalSince(ctx.date)).clock).font(.app(size: 13, weight: .bold).monospacedDigit())
+                } else {
+                    Text("Fin du titre").font(.app(size: 13, weight: .bold))
+                }
+            }
+            .foregroundStyle(Theme.accent)
+        }
     }
 }
