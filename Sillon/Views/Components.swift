@@ -94,6 +94,9 @@ struct TrackMenuItems: View {
                   systemImage: library.isFavorite(track) ? "checkmark.circle.fill" : "plus.circle")
         }
         Button { addTo = track } label: { Label("Ajouter à une playlist", systemImage: "text.badge.plus") }
+        Button { player.play(library.radio(for: track), context: "Radio \(track.title)") } label: {
+            Label("Lancer la radio", systemImage: "dot.radiowaves.left.and.right")
+        }
         if !inPlayer {
             Button { player.playNext(track) } label: { Label("Lire ensuite", systemImage: "text.line.first.and.arrowtriangle.forward") }
             Button { player.addToQueue(track) } label: { Label("Ajouter à la file d'attente", systemImage: "text.line.last.and.arrowtriangle.forward") }
