@@ -71,6 +71,17 @@ scripts/yt-to-sillon.sh ma-liste.txt --sim              # copie dans le simulate
 
 N'utilise ce script que pour du contenu que tu as le droit de télécharger (tes propres vidéos, musique libre de droits ou sous licence Creative Commons…). Les conditions d'utilisation de YouTube interdisent en général le téléchargement.
 
+## Paroles synchronisées
+
+Sous le lecteur plein écran, une carte « Paroles » suit la chanson : la ligne chantée passe en blanc, les suivantes restent sombres. Touche la carte pour les voir en plein écran, puis touche une ligne pour y sauter.
+
+Sillon cherche les paroles dans cet ordre :
+
+1. **Un fichier `.lrc` (ou `.txt`) du même nom que le mp3**, posé à côté de lui : `Artiste - Titre.lrc`. Rien ne sort du téléphone.
+2. **[LRCLIB](https://lrclib.net)**, une base libre de paroles synchronisées. L'appli envoie l'artiste, le titre, l'album et la durée du morceau, puis garde la réponse sur le téléphone (même l'absence de paroles) pour ne pas la redemander.
+
+Les titres absents des deux n'ont pas de carte « Paroles ».
+
 ## Tests
 
 Le parcours de bout en bout est décrit dans `maestro/parcours.yaml` (accueil, album, lecteur, file d'attente, bibliothèque, recherche).
