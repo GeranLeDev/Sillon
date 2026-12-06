@@ -21,22 +21,24 @@ struct TrackRowContent: View {
             if showArt {
                 Artwork(key: track.artworkKey, seed: track.album).frame(width: 48, height: 48)
             }
-            VStack(alignment: .leading, spacing: 3) {
+            // Proportions measured on Spotify for iPhone: 48 pt cover, 64 pt row, 17/14 pt text.
+            VStack(alignment: .leading, spacing: 4) {
                 Text(track.title)
-                    .font(.system(size: 15.5, weight: .medium))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(isCurrent || highlight ? Theme.accent : .white)
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     if library.isFavorite(track) {
-                        Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.accent)
                     }
-                    Text(track.artist).font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
+                    Text(track.artist).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if isCurrent && number == nil { EqualizerBars(animating: player.isPlaying) }
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: 48)
+        .padding(.vertical, 6)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }
