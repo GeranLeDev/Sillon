@@ -15,13 +15,15 @@ xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
 rm -f "$data/Library/Application Support/Sillon/user.json"
 # Passer par cfprefsd du simulateur : modifier le .plist directement ne vide pas son cache,
 # et l'appli relirait l'ancienne session.
-xcrun simctl spawn "$DEVICE" defaults delete "$data/Library/Preferences/$BUNDLE_ID" session 2>/dev/null || true
+for key in session crossfade; do
+  xcrun simctl spawn "$DEVICE" defaults delete "$data/Library/Preferences/$BUNDLE_ID" "$key" 2>/dev/null || true
+done
 
 # Paroles de test (texte original) pour « Houle » : vérifie la lecture des .lrc locaux.
 cp fixtures/*.lrc "$data/Documents/"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 args=(); [[ "$DEVICE" == "booted" ]] || args=(--device "$DEVICE")
-for flow in parcours.yaml minuteur.yaml; do
+for flow in parcours.yaml minuteur.yaml fondu.yaml radio.yaml; do
   # Repartir d'une appli fermée pour chaque parcours.
   xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
   maestro ${args[@]+"${args[@]}"} test "$flow"

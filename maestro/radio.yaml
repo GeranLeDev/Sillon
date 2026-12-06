@@ -1,0 +1,19 @@
+# Radio d'un titre : lancée depuis le menu « … » de « Houle ».
+appId: dev.geranle.sillon
+---
+- launchApp:
+    arguments:
+      SillonMuted: true
+- tapOn: "Littoral"
+- tapOn:
+    id: "menu-Houle"
+- tapOn: "Lancer la radio"
+- tapOn:
+    id: "mini-player"
+- assertVisible: "Radio Houle"
+- assertVisible: "Houle"
+- takeScreenshot: shots/17-radio-player
+- tapOn:
+    id: "open-queue"
+- assertVisible: "Suivant dans : Radio Houle"
+- takeScreenshot: shots/18-radio-queue

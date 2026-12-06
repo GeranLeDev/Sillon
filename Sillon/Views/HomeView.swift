@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Library.self) private var library
     @Environment(Player.self) private var player
+    @State private var showSettings = false
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -49,6 +50,11 @@ struct HomeView: View {
                     Text(greeting).font(.app(size: 26, weight: .bold))
                     Spacer()
                     if library.isScanning { ProgressView().tint(Theme.secondary) }
+                    Button { showSettings = true } label: {
+                        Image(systemName: "gearshape").font(.system(size: 21)).frame(width: 36, height: 36)
+                    }
+                    .foregroundStyle(.white)
+                    .accessibilityIdentifier("open-settings")
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -141,6 +147,7 @@ struct HomeView: View {
             LinearGradient(colors: [Theme.accent.opacity(0.18), Theme.background], startPoint: .top, endPoint: .center).ignoresSafeArea()
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showSettings) { SettingsView().presentationBackground(Theme.background) }
     }
 }
 
