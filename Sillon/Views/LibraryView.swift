@@ -79,7 +79,7 @@ struct LibraryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Bibliothèque").font(.system(size: 26, weight: .bold))
+                    Text("Bibliothèque").font(.app(size: 26, weight: .bold))
                     Spacer()
                     Menu {
                         Button { naming = true } label: { Label("Nouvelle playlist", systemImage: "music.note.list") }
@@ -101,7 +101,7 @@ struct LibraryView: View {
                         ForEach(LibraryFilter.allCases, id: \.self) { f in
                             if filter == nil || filter == f {
                                 Button { withAnimation(.snappy) { filter = filter == f ? nil : f } } label: {
-                                    Text(f.rawValue).font(.system(size: 13.5, weight: .medium))
+                                    Text(f.rawValue).font(.app(size: 13.5, weight: .medium))
                                         .foregroundStyle(filter == f ? .black : .white)
                                         .padding(.horizontal, 14).frame(height: 32)
                                         .background(filter == f ? Theme.accent : Theme.elevated2, in: Capsule())
@@ -121,7 +121,7 @@ struct LibraryView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .bold))
-                            Text(sort.rawValue).font(.system(size: 13.5, weight: .semibold))
+                            Text(sort.rawValue).font(.app(size: 13.5, weight: .semibold))
                         }
                         .foregroundStyle(.white)
                     }
@@ -142,8 +142,8 @@ struct LibraryView: View {
                                 VStack(alignment: item.round ? .center : .leading, spacing: 6) {
                                     item.art.aspectRatio(1, contentMode: .fit)
                                         .clipShape(item.round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4)))
-                                    Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                                    Text(item.subtitle).font(.system(size: 11.5)).foregroundStyle(Theme.secondary).lineLimit(1)
+                                    Text(item.title).font(.app(size: 13, weight: .semibold)).lineLimit(1)
+                                    Text(item.subtitle).font(.app(size: 11.5)).foregroundStyle(Theme.secondary).lineLimit(1)
                                 }
                                 .foregroundStyle(.white)
                             }
@@ -191,10 +191,10 @@ struct LibraryRow: View {
         HStack(spacing: 12) {
             art.frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                Text(title).font(.app(size: 16, weight: .medium)).lineLimit(1)
                 HStack(spacing: 4) {
                     if pinned { Image(systemName: "pin.fill").font(.system(size: 11)).foregroundStyle(Theme.accent).rotationEffect(.degrees(45)) }
-                    Text(subtitle).font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
+                    Text(subtitle).font(.app(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }
             Spacer()

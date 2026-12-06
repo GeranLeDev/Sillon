@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension Font {
+    /// Interface font: Figtree (SIL Open Font License), a free geometric sans close to Spotify's look.
+    static func app(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .custom("Figtree", size: size).weight(weight)
+    }
+}
+
 enum Theme {
     static let accent = Color(red: 0.98, green: 0.66, blue: 0.20)      // ambre "Sillon"
     static let background = Color(red: 0.07, green: 0.07, blue: 0.07)
