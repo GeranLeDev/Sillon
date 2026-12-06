@@ -198,6 +198,7 @@ struct Shelf<Content: View>: View {
 /// Big header used by album / playlist / artist pages, with a colour wash from the cover.
 struct CollectionHeader<Art: View>: View {
     let colorKey: String?
+    var fixedTint: Color? = nil
     let title: String
     let subtitle: String
     let meta: String
@@ -212,8 +213,16 @@ struct CollectionHeader<Art: View>: View {
         let playingHere = player.contextName == contextName && player.isPlaying
         VStack(alignment: .leading, spacing: 14) {
             art
-                .frame(width: 230, height: 230)
+                .frame(width: 240, height: 240)
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
+                // Spotify-style: the cover shrinks and fades as it scrolls under the bar.
+                .visualEffect { content, proxy in
+                    let y = proxy.frame(in: .scrollView).minY
+                    let p = min(max(-y / 260, 0), 1)
+                    return content
+                        .scaleEffect(1 - 0.3 * p, anchor: .bottom)
+                        .opacity(1 - p)
+                }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
             Text(title).font(.system(size: 25, weight: .bold)).lineLimit(2)
@@ -245,6 +254,7 @@ struct CollectionHeader<Art: View>: View {
                 .frame(height: 760).padding(.top, -400)
         }
         .task(id: colorKey) {
+            if let fixedTint { tint = fixedTint; return }
             let c = await ArtworkStore.shared.color(for: colorKey)
             withAnimation(.easeOut(duration: 0.3)) { tint = c ?? Theme.elevated2 }
         }

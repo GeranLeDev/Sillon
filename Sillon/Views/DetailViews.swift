@@ -1,11 +1,18 @@
 import SwiftUI
 
-/// Shared scaffold: colour-washed header + rows, nav bar title fading in on scroll.
+/// Shared scaffold: colour-washed header + rows. When the header scrolls away, the bar takes
+/// the cover colour and shows the title and a small play button, like Spotify.
 private struct CollectionPage<Header: View, Rows: View>: View {
     let title: String
+    var tracks: [Track] = []
+    var contextName: String = ""
+    var colorKey: String? = nil
+    var fixedTint: Color? = nil
     @ViewBuilder var header: Header
     @ViewBuilder var rows: Rows
     @State private var scrolled = false
+    @State private var tint: Color = Theme.elevated2
+    @Environment(Player.self) private var player
 
     var body: some View {
         ScrollView {
@@ -18,21 +25,47 @@ private struct CollectionPage<Header: View, Rows: View>: View {
             }
         }
         .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 300 } action: { _, v in
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 330 } action: { _, v in
             withAnimation(.easeOut(duration: 0.2)) { scrolled = v }
         }
+        .task(id: colorKey) {
+            if let fixedTint { tint = fixedTint; return }
+            tint = await ArtworkStore.shared.color(for: colorKey) ?? Theme.elevated2
+        }
+        // The system bar ignores custom colours on iOS 26+, so paint the band under it ourselves.
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 0)
+                .background(alignment: .bottom) {
+                    tint.mix(with: .black, by: 0.4).ignoresSafeArea(edges: .top)
+                }
+                .opacity(scrolled ? 1 : 0)
+                .allowsHitTesting(false)
+        }
         .background(Theme.background)
-        .navigationTitle(scrolled ? title : "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
-        .toolbarBackground(Theme.elevated, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(title).font(.system(size: 16, weight: .bold)).lineLimit(1).opacity(scrolled ? 1 : 0)
+            }
+            if scrolled && !tracks.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let here = player.contextName == contextName && player.isPlaying
+                    PlayCircleButton(size: 34, isPlaying: here) {
+                        if player.contextName == contextName, player.current != nil { player.togglePlay() }
+                        else { player.play(tracks, context: contextName, shuffled: player.shuffle) }
+                    }
+                    .accessibilityIdentifier("bar-play")
+                }
+            }
+        }
+        .toolbarBackground(.hidden, for: .navigationBar)
     }
 }
 
 struct AlbumView: View {
     let album: Album
     var body: some View {
-        CollectionPage(title: album.name) {
+        CollectionPage(title: album.name, tracks: album.tracks, contextName: album.name, colorKey: album.artworkKey) {
             CollectionHeader(colorKey: album.artworkKey, title: album.name, subtitle: album.artist,
                              meta: ["Album", album.year, titresCount(album.tracks.count), album.tracks.totalDurationText].compactMap { $0 }.joined(separator: " • "),
                              tracks: album.tracks, contextName: album.name) {
@@ -51,7 +84,7 @@ struct ArtistView: View {
     @Environment(Library.self) private var library
     var body: some View {
         let top = artist.tracks.sorted { $0.title < $1.title }
-        CollectionPage(title: artist.name) {
+        CollectionPage(title: artist.name, tracks: top, contextName: artist.name, colorKey: artist.artworkKey) {
             CollectionHeader(colorKey: artist.artworkKey, title: artist.name, subtitle: "",
                              meta: "\(titresCount(artist.tracks.count)) • \(artist.albums.count) album\(artist.albums.count > 1 ? "s" : "")",
                              tracks: top, contextName: artist.name) {
@@ -77,8 +110,8 @@ struct LikedView: View {
     @Environment(Library.self) private var library
     var body: some View {
         let tracks = library.favoriteTracks
-        CollectionPage(title: "Titres likés") {
-            CollectionHeader(colorKey: nil, title: "Titres likés", subtitle: "", meta: titresCount(tracks.count),
+        CollectionPage(title: "Titres likés", tracks: tracks, contextName: "Titres likés", fixedTint: Theme.likedTint) {
+            CollectionHeader(colorKey: nil, fixedTint: Theme.likedTint, title: "Titres likés", subtitle: "", meta: titresCount(tracks.count),
                              tracks: tracks, contextName: "Titres likés") { LikedArtwork() }
         } rows: {
             if tracks.isEmpty {
@@ -93,7 +126,7 @@ struct AllSongsView: View {
     @Environment(Library.self) private var library
     var body: some View {
         let tracks = library.tracks
-        CollectionPage(title: "Tous les titres") {
+        CollectionPage(title: "Tous les titres", tracks: tracks, contextName: "Tous les titres", colorKey: tracks.first?.artworkKey) {
             CollectionHeader(colorKey: tracks.first?.artworkKey, title: "Tous les titres", subtitle: "",
                              meta: "\(titresCount(tracks.count)) • \(tracks.totalDurationText)", tracks: tracks, contextName: "Tous les titres") {
                 PlaylistArtwork(keys: tracks.map(\.artworkKey), seed: "Tous")
@@ -115,7 +148,7 @@ struct PlaylistView: View {
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistID }) {
             let tracks = library.tracks(p.trackIDs)
-            CollectionPage(title: p.name) {
+            CollectionPage(title: p.name, tracks: tracks, contextName: p.name, colorKey: tracks.first?.artworkKey) {
                 CollectionHeader(colorKey: tracks.first?.artworkKey, title: p.name, subtitle: "",
                                  meta: "Playlist • \(titresCount(tracks.count))\(tracks.isEmpty ? "" : " • " + tracks.totalDurationText)",
                                  tracks: tracks, contextName: p.name, extraButtons:
