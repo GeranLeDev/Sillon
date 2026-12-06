@@ -1,0 +1,39 @@
+# Fondu enchaîné : réglé à 12 s, la fin d'« Aube » se mêle au début de « Houle ».
+appId: dev.geranle.sillon
+---
+- launchApp:
+    arguments:
+      SillonMuted: true
+- tapOn:
+    id: "open-settings"
+# Glisse la poignée du curseur (à gauche quand le fondu est désactivé) jusqu'au bout.
+- swipe:
+    start: 12%, 26%
+    end: 96%, 26%
+    duration: 800
+- assertVisible: "12 s"
+- takeScreenshot: shots/14-settings-crossfade
+- tapOn:
+    id: "settings-done"
+- tapOn: "Littoral"
+- tapOn:
+    id: "track-Aube"
+- tapOn:
+    id: "mini-player"
+- extendedWaitUntil:
+    visible:
+      id: "crossfading"
+    timeout: 60000
+- assertVisible: "Houle"
+- takeScreenshot: shots/15-crossfading
+# Le fondu dure 12 s. Boucle explicite : extendedWaitUntil abandonne ici trop tôt.
+- repeat:
+    while:
+      visible:
+        id: "crossfading"
+    times: 40
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 1000
+- assertVisible: "Houle"
+- takeScreenshot: shots/16-after-crossfade
