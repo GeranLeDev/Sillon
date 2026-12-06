@@ -1,0 +1,38 @@
+# Minuteur de sommeil : arrêt après une durée (1 min = 1 s grâce à SillonFastSleep)
+# puis arrêt à la fin du titre, prêt à lire le suivant.
+appId: dev.geranle.sillon
+---
+- launchApp:
+    arguments:
+      SillonMuted: true
+      SillonFastSleep: true
+- tapOn: "Littoral"
+- tapOn:
+    id: "track-Aube"
+- tapOn:
+    id: "mini-player"
+- tapOn:
+    id: "player-menu"
+- tapOn: "Minuteur de sommeil"
+- tapOn: "5 minutes"
+- assertVisible:
+    id: "sleep-badge"
+- takeScreenshot: shots/11-sleep-badge
+- extendedWaitUntil:
+    notVisible:
+      id: "sleep-badge"
+    timeout: 20000
+- takeScreenshot: shots/12-sleep-stopped
+- tapOn:
+    id: "player-play"
+- tapOn:
+    id: "player-menu"
+- tapOn: "Minuteur de sommeil"
+- tapOn: "Fin du titre"
+- assertVisible: "Fin du titre"
+- extendedWaitUntil:
+    visible: "Houle"
+    timeout: 90000
+- assertNotVisible:
+    id: "sleep-badge"
+- takeScreenshot: shots/13-sleep-end-of-track
