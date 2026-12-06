@@ -29,5 +29,5 @@ Types utilisés : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. Un commit 
 
 1. `xcodegen generate` si `project.yml` a changé.
 2. Le projet compile sans avertissement nouveau.
-3. Le parcours Maestro passe (`maestro test maestro/parcours.yaml`) et chaque étape modifiée est vérifiée à la main sur simulateur, captures à l'appui.
+3. Le parcours Maestro passe (`maestro/run.sh`) et chaque étape modifiée est vérifiée à la main sur simulateur, captures à l'appui.
 4. `CHANGELOG.md` est mis à jour.

@@ -14,29 +14,32 @@ struct TrackRowContent: View {
             if let number {
                 Group {
                     if isCurrent { EqualizerBars(animating: player.isPlaying) }
-                    else { Text("\(number)").font(.system(size: 15)).foregroundStyle(Theme.secondary) }
+                    else { Text("\(number)").font(.app(size: 15)).foregroundStyle(Theme.secondary) }
                 }
                 .frame(width: 22)
             }
             if showArt {
                 Artwork(key: track.artworkKey, seed: track.album).frame(width: 48, height: 48)
             }
-            VStack(alignment: .leading, spacing: 3) {
+            // Proportions measured on Spotify for iPhone: 48 pt cover, 64 pt row; 18/15 pt in Figtree
+            // gives the same text width as Spotify's 17/14.
+            VStack(alignment: .leading, spacing: 4) {
                 Text(track.title)
-                    .font(.system(size: 15.5, weight: .medium))
+                    .font(.app(size: 18, weight: .semibold))
                     .foregroundStyle(isCurrent || highlight ? Theme.accent : .white)
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     if library.isFavorite(track) {
-                        Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.accent)
                     }
-                    Text(track.artist).font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
+                    Text(track.artist).font(.app(size: 15, weight: .medium)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if isCurrent && number == nil { EqualizerBars(animating: player.isPlaying) }
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: 48)
+        .padding(.vertical, 6)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }
@@ -123,7 +126,7 @@ struct AddToPlaylistSheet: View {
                 Button { naming = true } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "plus").font(.system(size: 22)).frame(width: 52, height: 52).background(Theme.elevated2, in: RoundedRectangle(cornerRadius: 4))
-                        Text("Nouvelle playlist").font(.system(size: 16, weight: .semibold))
+                        Text("Nouvelle playlist").font(.app(size: 16, weight: .semibold))
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -132,8 +135,8 @@ struct AddToPlaylistSheet: View {
                         HStack(spacing: 12) {
                             PlaylistArtwork(keys: library.tracks(p.trackIDs).map(\.artworkKey), seed: p.name).frame(width: 52, height: 52)
                             VStack(alignment: .leading) {
-                                Text(p.name).font(.system(size: 16, weight: .semibold))
-                                Text("\(p.trackIDs.count) titres").font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                                Text(p.name).font(.app(size: 16, weight: .semibold))
+                                Text("\(p.trackIDs.count) titres").font(.app(size: 13)).foregroundStyle(Theme.secondary)
                             }
                             Spacer()
                             if p.trackIDs.contains(track.id) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
@@ -171,8 +174,8 @@ struct Card: View {
                 .clipShape(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 6, style: .continuous)))
                 .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
             VStack(alignment: round ? .center : .leading, spacing: 2) {
-                Text(title).font(.system(size: 13.5, weight: .semibold)).lineLimit(round ? 1 : 2)
-                Text(subtitle).font(.system(size: 12.5)).foregroundStyle(Theme.secondary).lineLimit(1)
+                Text(title).font(.app(size: 13.5, weight: .semibold)).lineLimit(round ? 1 : 2)
+                Text(subtitle).font(.app(size: 12.5)).foregroundStyle(Theme.secondary).lineLimit(1)
             }
             .multilineTextAlignment(round ? .center : .leading)
         }
@@ -186,7 +189,7 @@ struct Shelf<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.system(size: 22, weight: .bold)).padding(.horizontal, 16)
+            Text(title).font(.app(size: 22, weight: .bold)).padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) { content }.padding(.horizontal, 16)
             }
@@ -198,6 +201,7 @@ struct Shelf<Content: View>: View {
 /// Big header used by album / playlist / artist pages, with a colour wash from the cover.
 struct CollectionHeader<Art: View>: View {
     let colorKey: String?
+    var fixedTint: Color? = nil
     let title: String
     let subtitle: String
     let meta: String
@@ -212,13 +216,21 @@ struct CollectionHeader<Art: View>: View {
         let playingHere = player.contextName == contextName && player.isPlaying
         VStack(alignment: .leading, spacing: 14) {
             art
-                .frame(width: 230, height: 230)
+                .frame(width: 240, height: 240)
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
+                // Spotify-style: the cover shrinks and fades as it scrolls under the bar.
+                .visualEffect { content, proxy in
+                    let y = proxy.frame(in: .scrollView).minY
+                    let p = min(max(-y / 260, 0), 1)
+                    return content
+                        .scaleEffect(1 - 0.3 * p, anchor: .bottom)
+                        .opacity(1 - p)
+                }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
-            Text(title).font(.system(size: 25, weight: .bold)).lineLimit(2)
-            if !subtitle.isEmpty { Text(subtitle).font(.system(size: 14, weight: .semibold)) }
-            Text(meta).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+            Text(title).font(.app(size: 25, weight: .bold)).lineLimit(2)
+            if !subtitle.isEmpty { Text(subtitle).font(.app(size: 14, weight: .semibold)) }
+            Text(meta).font(.app(size: 13)).foregroundStyle(Theme.secondary)
             HStack(spacing: 22) {
                 if let extraButtons { extraButtons }
                 Spacer()
@@ -245,6 +257,7 @@ struct CollectionHeader<Art: View>: View {
                 .frame(height: 760).padding(.top, -400)
         }
         .task(id: colorKey) {
+            if let fixedTint { tint = fixedTint; return }
             let c = await ArtworkStore.shared.color(for: colorKey)
             withAnimation(.easeOut(duration: 0.3)) { tint = c ?? Theme.elevated2 }
         }

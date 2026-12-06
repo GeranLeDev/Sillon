@@ -12,6 +12,9 @@ struct SillonApp: App {
         _library = State(initialValue: lib)
         _player = State(initialValue: Player(library: lib))
         UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = UIColor(Theme.accent)
+        // Sheet titles (queue, add to playlist) use Figtree too.
+        let bold = UIFontDescriptor(fontAttributes: [.family: "Figtree", .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.bold]])
+        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont(descriptor: bold, size: 17)]
     }
 
     var body: some Scene {

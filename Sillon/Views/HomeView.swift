@@ -26,11 +26,27 @@ struct HomeView: View {
         return Array(items.prefix(6))
     }
 
+    /// One mix per most-present artist: their songs, then songs that share a playlist with them.
+    private var mixes: [Mix] {
+        func primary(_ t: Track) -> String { t.artist.components(separatedBy: ", ").first ?? t.artist }
+        let byArtist = Dictionary(grouping: library.tracks, by: primary)
+        let top = byArtist.filter { $0.value.count >= 3 }.sorted { $0.value.count > $1.value.count }.prefix(6)
+        return top.map { artist, own in
+            let ownIDs = Set(own.map(\.id))
+            let lists = library.playlists.filter { !ownIDs.isDisjoint(with: $0.trackIDs) }
+            var seen = ownIDs
+            let related = library.tracks(lists.flatMap(\.trackIDs)).filter { seen.insert($0.id).inserted }
+            let mixed = (own + related.prefix(30)).sorted { Theme.stableHash($0.id) < Theme.stableHash($1.id) }
+            let others = Array(Set(related.prefix(30).map(primary))).sorted().prefix(2)
+            return Mix(artist: artist, tracks: mixed, others: Array(others))
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 HStack {
-                    Text(greeting).font(.system(size: 26, weight: .bold))
+                    Text(greeting).font(.app(size: 26, weight: .bold))
                     Spacer()
                     if library.isScanning { ProgressView().tint(Theme.secondary) }
                 }
@@ -44,6 +60,34 @@ struct HomeView: View {
                         ForEach(quick) { QuickTile(item: $0) }
                     }
                     .padding(.horizontal, 16)
+
+                    if !library.playlists.isEmpty {
+                        Shelf(title: "Vos playlists") {
+                            NavigationLink(value: Route.liked) {
+                                Card(title: "Titres likés", subtitle: titresCount(library.favorites.count), art: AnyView(LikedArtwork()))
+                            }
+                            .buttonStyle(PressScale())
+                            ForEach(library.playlists) { p in
+                                NavigationLink(value: Route.playlist(p.id)) {
+                                    Card(title: p.name, subtitle: "Playlist • \(titresCount(p.trackIDs.count))",
+                                         art: AnyView(PlaylistArtwork(keys: library.tracks(p.trackIDs).map(\.artworkKey), seed: p.name, cornerRadius: 0)))
+                                }
+                                .buttonStyle(PressScale())
+                            }
+                        }
+                    }
+
+                    if !mixes.isEmpty {
+                        Shelf(title: "Vos mix") {
+                            ForEach(mixes) { m in
+                                Button { player.play(m.tracks, context: m.name, shuffled: false) } label: {
+                                    Card(title: m.name, subtitle: m.subtitle, art: AnyView(MixArtwork(mix: m)))
+                                }
+                                .buttonStyle(PressScale())
+                                .accessibilityIdentifier("mix-\(m.artist)")
+                            }
+                        }
+                    }
 
                     if !library.recentTracks.isEmpty {
                         Shelf(title: "Écoutés récemment") {
@@ -65,9 +109,10 @@ struct HomeView: View {
                         }
                     }
 
-                    if !library.albums.isEmpty {
+                    let bigAlbums = library.albums.filter { $0.tracks.count >= 2 }
+                    if !bigAlbums.isEmpty {
                         Shelf(title: "Vos albums") {
-                            ForEach(library.albums) { a in
+                            ForEach(bigAlbums) { a in
                                 NavigationLink(value: Route.album(a.id)) {
                                     Card(title: a.name, subtitle: a.artist, art: AnyView(Artwork(key: a.artworkKey, seed: a.name)))
                                 }
@@ -78,7 +123,7 @@ struct HomeView: View {
 
                     if !library.artists.isEmpty {
                         Shelf(title: "Vos artistes") {
-                            ForEach(library.artists) { a in
+                            ForEach(library.artists.sorted { $0.tracks.count > $1.tracks.count }.prefix(15)) { a in
                                 NavigationLink(value: Route.artist(a.name)) {
                                     Card(title: a.name, subtitle: "Artiste", art: AnyView(Artwork(key: a.artworkKey, seed: a.name, cornerRadius: 0, symbol: "person.fill")), round: true, width: 128)
                                 }
@@ -96,6 +141,40 @@ struct HomeView: View {
             LinearGradient(colors: [Theme.accent.opacity(0.18), Theme.background], startPoint: .top, endPoint: .center).ignoresSafeArea()
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+struct Mix: Identifiable {
+    let artist: String
+    let tracks: [Track]
+    let others: [String]
+    var id: String { artist }
+    var name: String { "Mix \(artist)" }
+    var subtitle: String { ([artist] + others).joined(separator: ", ") }
+    var artworkKey: String? { tracks.first { $0.artist.hasPrefix(artist) && $0.artworkKey != nil }?.artworkKey }
+}
+
+/// Cover with a coloured band and the artist name, like a daily mix.
+struct MixArtwork: View {
+    let mix: Mix
+    var body: some View {
+        let c = Theme.tileColor(mix.artist)
+        Artwork(key: mix.artworkKey, seed: mix.artist, cornerRadius: 0, symbol: "person.fill")
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    Text(mix.artist).font(.app(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
+                        .background(c.mix(with: .black, by: 0.15))
+                    c.frame(height: 5)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                Text("MIX").font(.app(size: 10, weight: .black)).tracking(1).foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 3))
+                    .padding(8)
+            }
     }
 }
 
@@ -119,7 +198,7 @@ struct QuickTile: View {
         NavigationLink(value: route) {
             HStack(spacing: 8) {
                 art.frame(width: 56, height: 56)
-                Text(title).font(.system(size: 13, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(title).font(.app(size: 13, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if player.contextName == contextName && player.isPlaying {
                     EqualizerBars(animating: true).padding(.trailing, 8)
@@ -169,7 +248,7 @@ struct EmptyLibraryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Image(systemName: "music.note.house").font(.system(size: 40)).foregroundStyle(Theme.accent)
-            Text("Ajoute ta musique").font(.system(size: 22, weight: .bold))
+            Text("Ajoute ta musique").font(.app(size: 22, weight: .bold))
             VStack(alignment: .leading, spacing: 10) {
                 step(1, "Branche ton iPhone à ton Mac et ouvre le Finder.")
                 step(2, "Clique sur ton iPhone, puis l'onglet « Fichiers ».")
@@ -177,7 +256,7 @@ struct EmptyLibraryView: View {
                 step(4, "Reviens ici : les titres apparaissent tout seuls.")
             }
             Button { importing = true } label: {
-                Text("Importer depuis Fichiers").font(.system(size: 15, weight: .bold)).foregroundStyle(.black)
+                Text("Importer depuis Fichiers").font(.app(size: 15, weight: .bold)).foregroundStyle(.black)
                     .padding(.horizontal, 22).padding(.vertical, 12).background(.white, in: Capsule())
             }
             .buttonStyle(PressScale())
@@ -194,8 +273,8 @@ struct EmptyLibraryView: View {
 
     private func step(_ n: Int, _ s: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("\(n)").font(.system(size: 13, weight: .bold)).foregroundStyle(.black).frame(width: 22, height: 22).background(Theme.accent, in: Circle())
-            Text(s).font(.system(size: 14.5)).foregroundStyle(Theme.secondary)
+            Text("\(n)").font(.app(size: 13, weight: .bold)).foregroundStyle(.black).frame(width: 22, height: 22).background(Theme.accent, in: Circle())
+            Text(s).font(.app(size: 14.5)).foregroundStyle(Theme.secondary)
         }
     }
 }

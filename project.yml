@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   Sillon:
     type: application
@@ -35,6 +35,7 @@ targets:
       path: Sillon/Resources/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        UIAppFonts: [Figtree.ttf]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}

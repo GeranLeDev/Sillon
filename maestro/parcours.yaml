@@ -1,6 +1,8 @@
 appId: dev.geranle.sillon
 ---
-- launchApp
+- launchApp:
+    arguments:
+      SillonMuted: true
 - tapOn: "Littoral"
 - assertVisible: "Houle"
 - takeScreenshot: shots/03-album
@@ -24,6 +26,24 @@ appId: dev.geranle.sillon
 - takeScreenshot: shots/06-queue
 - tapOn: "OK"
 - takeScreenshot: shots/06b-after-queue
+- scrollUntilVisible:
+    element:
+      id: "lyrics-card"
+    direction: DOWN
+- assertVisible: "Paroles"
+- takeScreenshot: shots/06c-lyrics-card
+- tapOn:
+    id: "lyrics-expand"
+- assertVisible:
+    id: "lyrics-full"
+- assertVisible: "Les mouettes comptent les bateaux"
+- takeScreenshot: shots/06d-lyrics-full
+- tapOn:
+    id: "close-lyrics"
+- scrollUntilVisible:
+    element:
+      id: "close-player"
+    direction: UP
 - tapOn:
     id: "close-player"
 - tapOn:
@@ -36,11 +56,20 @@ appId: dev.geranle.sillon
 - tapOn: "Nouvelle playlist"
 - inputText: "Road trip"
 - tapOn: "Créer"
-- tapOn: "Road trip"
+- tapOn:
+    id: "lib-Road trip"
 - tapOn:
     id: "playlist-add-songs"
+- scrollUntilVisible:
+    element:
+      id: "add-Orage"
+    direction: DOWN
 - tapOn:
     id: "add-Orage"
+- scrollUntilVisible:
+    element:
+      id: "add-Nuit blanche"
+    direction: DOWN
 - tapOn:
     id: "add-Nuit blanche"
 - tapOn:
@@ -56,7 +85,7 @@ appId: dev.geranle.sillon
 - inputText: "kao"
 - assertVisible: "Métro 2h"
 - takeScreenshot: shots/09-search
-- hideKeyboard
+# switching tab dismisses the keyboard (Router.select); hideKeyboard fails when the simulator uses the hardware keyboard
 - tapOn:
     id: "tab-Accueil"
 - takeScreenshot: shots/10-home-after

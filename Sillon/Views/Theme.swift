@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension Font {
+    /// Interface font: Figtree (SIL Open Font License), a free geometric sans close to Spotify's look.
+    static func app(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .custom("Figtree", size: size).weight(weight)
+    }
+}
+
 enum Theme {
     static let accent = Color(red: 0.98, green: 0.66, blue: 0.20)      // ambre "Sillon"
     static let background = Color(red: 0.07, green: 0.07, blue: 0.07)
@@ -7,6 +14,16 @@ enum Theme {
     static let elevated2 = Color(red: 0.17, green: 0.17, blue: 0.17)
     static let secondary = Color(white: 0.70)
     static let tertiary = Color(white: 0.48)
+    /// Lyrics background: the cover colour as a muted tone that carries white and black text.
+    static func lyricsColor(_ tint: Color) -> Color {
+        let ui = UIColor(tint)
+        var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+        // Measured on Spotify: a muted, fairly light tone (about 45 % saturation, 68 % brightness).
+        if sat < 0.12 { return Color(white: 0.38) }
+        return Color(hue: h, saturation: min(max(sat, 0.38), 0.55), brightness: min(max(b, 0.58), 0.70))
+    }
+    static let likedTint = Color(red: 0.32, green: 0.22, blue: 0.78)
 
     static let tilePalette: [Color] = [
         Color(red: 0.86, green: 0.16, blue: 0.48), Color(red: 0.15, green: 0.40, blue: 0.86),
@@ -14,9 +31,9 @@ enum Theme {
         Color(red: 0.10, green: 0.55, blue: 0.48), Color(red: 0.73, green: 0.18, blue: 0.20),
         Color(red: 0.30, green: 0.47, blue: 0.20), Color(red: 0.55, green: 0.35, blue: 0.25),
     ]
-    static func tileColor(_ s: String) -> Color {
-        tilePalette[abs(s.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }) % tilePalette.count]
-    }
+    /// Same value on every launch (unlike hashValue), for stable colours and mix order.
+    static func stableHash(_ s: String) -> Int { abs(s.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 }) }
+    static func tileColor(_ s: String) -> Color { tilePalette[stableHash(s) % tilePalette.count] }
 }
 
 /// Cover image with a soft placeholder; loads off the main thread.
@@ -43,6 +60,8 @@ struct Artwork: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            // Clipping hides the overflow of a filled image but not its touch area: limit it too.
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .task(id: key) {
                 guard let key else { image = nil; return }
                 if let c = ArtworkStore.shared.cached(key) { image = c; return }

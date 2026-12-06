@@ -89,7 +89,7 @@ struct TabBar: View {
                 Image(systemName: on ? sel : icon)
                     .font(.system(size: 21, weight: on ? .bold : .regular))
                     .frame(height: 24)
-                Text(title).font(.system(size: 10.5, weight: on ? .semibold : .regular))
+                Text(title).font(.app(size: 10.5, weight: on ? .semibold : .regular))
             }
             .foregroundStyle(on ? .white : Theme.secondary)
             .frame(maxWidth: .infinity)

@@ -12,12 +12,12 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Rechercher").font(.system(size: 26, weight: .bold)).padding(.top, 8)
+                Text("Rechercher").font(.app(size: 26, weight: .bold)).padding(.top, 8)
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .semibold)).foregroundStyle(.black)
                     TextField("", text: $query, prompt: Text("Que souhaitez-vous écouter ?").foregroundStyle(Color(white: 0.35)))
                         .foregroundStyle(.black)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.app(size: 15, weight: .medium))
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .submitLabel(.search)
@@ -44,7 +44,7 @@ struct SearchView: View {
     private var browse: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !library.artists.isEmpty {
-                Text("Parcourir vos artistes").font(.system(size: 16, weight: .bold))
+                Text("Parcourir vos artistes").font(.app(size: 16, weight: .bold))
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     NavigationLink(value: Route.allSongs) { BrowseTile(title: "Tous les titres", color: Theme.accent.mix(with: .black, by: 0.3), artKey: library.tracks.first?.artworkKey) }
                     NavigationLink(value: Route.liked) { BrowseTile(title: "Titres likés", color: Color(red: 0.35, green: 0.25, blue: 0.80), artKey: library.favoriteTracks.first?.artworkKey) }
@@ -64,8 +64,8 @@ struct SearchView: View {
 
         if songs.isEmpty && albums.isEmpty && artists.isEmpty && playlists.isEmpty {
             VStack(spacing: 8) {
-                Text("Aucun résultat pour « \(query) »").font(.system(size: 18, weight: .bold))
-                Text("Vérifie l'orthographe ou essaie un autre mot-clé.").font(.system(size: 14)).foregroundStyle(Theme.secondary)
+                Text("Aucun résultat pour « \(query) »").font(.app(size: 18, weight: .bold))
+                Text("Vérifie l'orthographe ou essaie un autre mot-clé.").font(.app(size: 14)).foregroundStyle(Theme.secondary)
             }
             .frame(maxWidth: .infinity).padding(.top, 60)
         }
@@ -95,8 +95,8 @@ struct SearchView: View {
         HStack(spacing: 12) {
             art.frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 15.5, weight: .medium)).lineLimit(1)
-                Text(sub).font(.system(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
+                Text(title).font(.app(size: 15.5, weight: .medium)).lineLimit(1)
+                Text(sub).font(.app(size: 13)).foregroundStyle(Theme.secondary).lineLimit(1)
             }
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(Theme.tertiary)
@@ -120,7 +120,7 @@ struct BrowseTile: View {
                 .shadow(color: .black.opacity(0.3), radius: 4, x: 2, y: 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 14, y: 6)
-            Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(2).padding(12)
+            Text(title).font(.app(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(2).padding(12)
         }
         .frame(height: 96)
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
