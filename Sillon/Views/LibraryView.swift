@@ -1,5 +1,20 @@
 import SwiftUI
 
+enum LibrarySort: String, CaseIterable { case recent = "Récents", alpha = "Ordre alphabétique", size = "Nombre de titres" }
+
+struct LibraryItem: Identifiable {
+    let id: String
+    let route: Route
+    let title: String
+    let subtitle: String
+    let art: AnyView
+    var pinned = false
+    var round = false
+    let count: Int
+    let added: Date
+    var playlist: Playlist? = nil
+}
+
 enum LibraryFilter: String, CaseIterable { case playlists = "Playlists", albums = "Albums", artists = "Artistes", songs = "Titres" }
 
 struct LibraryView: View {
@@ -8,6 +23,57 @@ struct LibraryView: View {
     @State private var naming = false
     @State private var importing = false
     @State private var name = ""
+    @AppStorage("librarySort") private var sort: LibrarySort = .recent
+    @AppStorage("libraryGrid") private var grid = false
+
+    /// What the list shows: playlists always, then albums and artists by filter. Without a filter,
+    /// single-song "albums" and artists stay out of the way (they are one tap away in their filter).
+    private var items: [LibraryItem] {
+        var pinned: [LibraryItem] = []
+        var rest: [LibraryItem] = []
+        let showAll = filter == nil
+        if showAll || filter == .playlists {
+            pinned.append(LibraryItem(id: "liked", route: .liked, title: "Titres likés", subtitle: "Playlist • \(titresCount(library.favorites.count))",
+                                      art: AnyView(LikedArtwork()), pinned: true, count: library.favorites.count, added: .distantFuture))
+            rest += library.playlists.map { p in
+                let ts = library.tracks(p.trackIDs)
+                return LibraryItem(id: "p" + p.id.uuidString, route: .playlist(p.id), title: p.name, subtitle: "Playlist • \(titresCount(ts.count))",
+                                   art: AnyView(PlaylistArtwork(keys: ts.map(\.artworkKey), seed: p.name)), count: ts.count,
+                                   added: max(p.created, ts.map(\.dateAdded).max() ?? .distantPast), playlist: p)
+            }
+        }
+        if showAll || filter == .songs {
+            rest.append(LibraryItem(id: "all", route: .allSongs, title: "Tous les titres", subtitle: titresCount(library.tracks.count),
+                                    art: AnyView(PlaylistArtwork(keys: library.tracks.map(\.artworkKey), seed: "Tous")), count: library.tracks.count,
+                                    added: library.tracks.map(\.dateAdded).max() ?? .distantPast))
+        }
+        if showAll || filter == .albums {
+            rest += library.albums.filter { !showAll || $0.tracks.count >= 2 }.map { a in
+                LibraryItem(id: "a" + a.id, route: .album(a.id), title: a.name, subtitle: "Album • \(a.artist)",
+                            art: AnyView(Artwork(key: a.artworkKey, seed: a.name)), count: a.tracks.count,
+                            added: a.tracks.map(\.dateAdded).max() ?? .distantPast)
+            }
+        }
+        if filter == .artists {
+            rest += library.artists.map { a in
+                LibraryItem(id: "r" + a.name, route: .artist(a.name), title: a.name, subtitle: "Artiste • \(titresCount(a.tracks.count))",
+                            art: AnyView(Artwork(key: a.artworkKey, seed: a.name, cornerRadius: 0, symbol: "person.fill")), round: true,
+                            count: a.tracks.count, added: a.tracks.map(\.dateAdded).max() ?? .distantPast)
+            }
+        }
+        switch sort {
+        case .recent: rest.sort { $0.added > $1.added }
+        case .alpha: rest.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .size: rest.sort { $0.count > $1.count }
+        }
+        return pinned + rest
+    }
+
+    @ViewBuilder private func menu(for item: LibraryItem) -> some View {
+        if let p = item.playlist {
+            Button(role: .destructive) { library.delete(p) } label: { Label("Supprimer la playlist", systemImage: "trash") }
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -47,37 +113,55 @@ struct LibraryView: View {
                 }
                 .foregroundStyle(.white)
 
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    if filter == nil || filter == .playlists {
-                        NavigationLink(value: Route.liked) {
-                            LibraryRow(art: AnyView(LikedArtwork()), title: "Titres likés", subtitle: "Playlist • \(titresCount(library.favorites.count))", pinned: true)
+                HStack {
+                    Menu {
+                        Picker("Trier par", selection: $sort) {
+                            ForEach(LibrarySort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
-                        ForEach(library.playlists) { p in
-                            NavigationLink(value: Route.playlist(p.id)) {
-                                LibraryRow(art: AnyView(PlaylistArtwork(keys: library.tracks(p.trackIDs).map(\.artworkKey), seed: p.name)), title: p.name, subtitle: "Playlist • \(titresCount(p.trackIDs.count))")
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .bold))
+                            Text(sort.rawValue).font(.system(size: 13.5, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                    }
+                    .accessibilityIdentifier("library-sort")
+                    Spacer()
+                    Button { withAnimation(.snappy) { grid.toggle() } } label: {
+                        Image(systemName: grid ? "list.bullet" : "square.grid.2x2").font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white).frame(width: 32, height: 32)
+                    }
+                    .accessibilityIdentifier("library-layout")
+                }
+
+                Group {
+                if grid {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 18) {
+                        ForEach(items) { item in
+                            NavigationLink(value: item.route) {
+                                VStack(alignment: item.round ? .center : .leading, spacing: 6) {
+                                    item.art.aspectRatio(1, contentMode: .fit)
+                                        .clipShape(item.round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4)))
+                                    Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                    Text(item.subtitle).font(.system(size: 11.5)).foregroundStyle(Theme.secondary).lineLimit(1)
+                                }
+                                .foregroundStyle(.white)
                             }
-                            .contextMenu { Button(role: .destructive) { library.delete(p) } label: { Label("Supprimer la playlist", systemImage: "trash") } }
+                            .contextMenu { menu(for: item) }
+                            .accessibilityIdentifier("lib-\(item.title)")
                         }
                     }
-                    if filter == nil || filter == .songs {
-                        NavigationLink(value: Route.allSongs) {
-                            LibraryRow(art: AnyView(Artwork(key: nil, seed: "Tous", symbol: "music.note")), title: "Tous les titres", subtitle: titresCount(library.tracks.count))
-                        }
-                    }
-                    if filter == nil || filter == .albums {
-                        ForEach(library.albums) { a in
-                            NavigationLink(value: Route.album(a.id)) {
-                                LibraryRow(art: AnyView(Artwork(key: a.artworkKey, seed: a.name)), title: a.name, subtitle: "Album • \(a.artist)")
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(items) { item in
+                            NavigationLink(value: item.route) {
+                                LibraryRow(art: item.art, title: item.title, subtitle: item.subtitle, pinned: item.pinned)
                             }
+                            .contextMenu { menu(for: item) }
+                            .accessibilityIdentifier("lib-\(item.title)")
                         }
                     }
-                    if filter == nil || filter == .artists {
-                        ForEach(library.artists) { a in
-                            NavigationLink(value: Route.artist(a.name)) {
-                                LibraryRow(art: AnyView(Artwork(key: a.artworkKey, seed: a.name, cornerRadius: 0, symbol: "person.fill").clipShape(Circle())), title: a.name, subtitle: "Artiste")
-                            }
-                        }
-                    }
+                }
                 }
                 .buttonStyle(PressScale())
             }
