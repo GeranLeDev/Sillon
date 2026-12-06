@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.2.0] - 2026-12-06
+
 ### Ajouts
 
 - Fondu enchaîné réglable de 0 à 12 s (écran Réglages, roue dentée de l'accueil) : la fin d'un titre se mêle au début du suivant.
