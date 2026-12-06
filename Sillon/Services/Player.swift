@@ -21,6 +21,11 @@ final class Player {
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var upNext: [Track] { queue.indices.contains(index) ? Array(queue[(index + 1)...]) : [] }
     var isScrubbing = false
+    /// Sleep timer: playback stops (with a short fade) at this time…
+    private(set) var sleepDeadline: Date?
+    /// …or when the current song ends.
+    private(set) var sleepAtTrackEnd = false
+    var sleepTimerActive: Bool { sleepDeadline != nil || sleepAtTrackEnd }
 
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var timeObserver: Any?
@@ -37,7 +42,9 @@ final class Player {
         if ProcessInfo.processInfo.arguments.contains(where: { $0.contains("SillonMuted") }) { player.isMuted = true }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
-                guard let self, !self.isScrubbing else { return }
+                guard let self else { return }
+                self.checkSleepTimer()
+                guard !self.isScrubbing else { return }
                 self.currentTime = t.seconds.isFinite ? t.seconds : 0
             }
         }
@@ -106,12 +113,48 @@ final class Player {
         queue.replaceSubrange((index + 1)..., with: rest)
     }
 
+    // MARK: Sleep timer
+
+    func setSleepTimer(minutes: Int) {
+        sleepAtTrackEnd = false
+        // Tests pass "SillonFastSleep" so that one minute lasts one second.
+        let unit: TimeInterval = ProcessInfo.processInfo.arguments.contains { $0.contains("SillonFastSleep") } ? 1 : 60
+        sleepDeadline = Date().addingTimeInterval(TimeInterval(minutes) * unit)
+        player.volume = 1
+    }
+
+    func setSleepAtTrackEnd() {
+        sleepDeadline = nil
+        sleepAtTrackEnd = true
+        player.volume = 1
+    }
+
+    func cancelSleepTimer() {
+        sleepDeadline = nil
+        sleepAtTrackEnd = false
+        player.volume = 1
+    }
+
+    /// Called 4 times a second while playing: fades out over the last 8 seconds, then pauses.
+    private func checkSleepTimer() {
+        guard let d = sleepDeadline else { return }
+        let left = d.timeIntervalSinceNow
+        if left <= 0 {
+            sleepDeadline = nil
+            pause()
+            player.volume = 1
+        } else if left < 8 {
+            player.volume = Float(left / 8)
+        }
+    }
+
     // MARK: Transport
 
     func togglePlay() { isPlaying ? pause() : resume() }
 
     func resume() {
         guard current != nil else { return }
+        if let d = sleepDeadline, d <= Date() { cancelSleepTimer() }
         if player.currentItem == nil { load(autoplay: true); return }
         try? AVAudioSession.sharedInstance().setActive(true)
         player.play()
@@ -181,6 +224,15 @@ final class Player {
     // MARK: Internals
 
     private func itemEnded() {
+        if sleepAtTrackEnd {
+            // Stop here, ready to start the next song when the user comes back.
+            sleepAtTrackEnd = false
+            if index + 1 < queue.count { index += 1 } else { index = 0 }
+            isPlaying = false
+            load(autoplay: false)
+            saveSession()
+            return
+        }
         if repeatMode == .one { seek(to: 0); player.play(); return }
         if index + 1 >= queue.count, repeatMode == .off {
             isPlaying = false
