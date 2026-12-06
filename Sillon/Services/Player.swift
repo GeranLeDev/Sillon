@@ -26,12 +26,21 @@ final class Player {
     /// …or when the current song ends.
     private(set) var sleepAtTrackEnd = false
     var sleepTimerActive: Bool { sleepDeadline != nil || sleepAtTrackEnd }
+    /// Crossfade length in seconds (0 = off), set in Réglages.
+    var crossfade: Double = UserDefaults.standard.double(forKey: "crossfade") {
+        didSet { UserDefaults.standard.set(crossfade, forKey: "crossfade") }
+    }
+    /// True while the previous song fades out under the new one.
+    private(set) var isCrossfading = false
 
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var original: [Track] = []
     @ObservationIgnored private weak var library: Library?
     @ObservationIgnored private var nowPlayingArtworkKey: String?
+    /// Plays the end of the previous song during a crossfade.
+    @ObservationIgnored private var tail: AVPlayer?
+    @ObservationIgnored private var fadeTask: Task<Void, Never>?
 
     init(library: Library) {
         self.library = library
@@ -44,6 +53,7 @@ final class Player {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.checkSleepTimer()
+                self.checkCrossfade()
                 guard !self.isScrubbing else { return }
                 self.currentTime = t.seconds.isFinite ? t.seconds : 0
             }
@@ -63,6 +73,7 @@ final class Player {
     // MARK: Starting playback
 
     func play(_ tracks: [Track], startAt start: Track? = nil, context: String, shuffled: Bool = false) {
+        endCrossfade()
         guard !tracks.isEmpty else { return }
         original = tracks
         contextName = context
@@ -93,6 +104,7 @@ final class Player {
     }
 
     func jump(toUpNext offset: Int) {
+        endCrossfade()
         let target = index + 1 + offset
         guard queue.indices.contains(target) else { return }
         manualCount = max(0, manualCount - (offset + 1))
@@ -148,6 +160,55 @@ final class Player {
         }
     }
 
+    // MARK: Crossfade
+
+    /// Starts the next song `crossfade` seconds before the end when it would follow anyway.
+    private func checkCrossfade() {
+        guard crossfade > 0, isPlaying, tail == nil, !isScrubbing, !sleepAtTrackEnd, repeatMode != .one,
+              index + 1 < queue.count || repeatMode == .all,
+              sleepDeadline.map({ $0.timeIntervalSinceNow > crossfade + 1 }) ?? true,
+              let item = player.currentItem else { return }
+        let dur = item.duration.seconds, t = player.currentTime().seconds
+        guard dur.isFinite, t.isFinite, dur > crossfade * 2 + 1, t >= dur - crossfade else { return }
+        startCrossfade(at: t)
+    }
+
+    /// A second player takes over the end of the song and fades out while the main
+    /// player starts the next one and fades in. Lock screen, time and queue keep
+    /// following the main player as usual.
+    private func startCrossfade(at t: TimeInterval) {
+        guard let cur = current else { return }
+        let out = AVPlayer(playerItem: AVPlayerItem(url: cur.url))
+        out.isMuted = player.isMuted
+        out.volume = player.volume
+        out.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        out.play()
+        tail = out
+        isCrossfading = true
+        player.volume = 0
+        advance()
+        let length = crossfade
+        fadeTask = Task { @MainActor [weak self] in
+            let steps = max(1, Int(length * 20))
+            for i in 1...steps {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard let self, !Task.isCancelled else { return }
+                let p = Float(i) / Float(steps)
+                self.player.volume = p
+                self.tail?.volume = 1 - p
+            }
+            self?.endCrossfade()
+        }
+    }
+
+    private func endCrossfade() {
+        fadeTask?.cancel()
+        fadeTask = nil
+        tail?.pause()
+        tail = nil
+        if isCrossfading { isCrossfading = false; player.volume = 1 }
+    }
+
     // MARK: Transport
 
     func togglePlay() { isPlaying ? pause() : resume() }
@@ -163,6 +224,7 @@ final class Player {
     }
 
     func pause() {
+        endCrossfade()
         player.pause()
         isPlaying = false
         updateNowPlaying()
@@ -170,6 +232,11 @@ final class Player {
     }
 
     func next() {
+        endCrossfade()
+        advance()
+    }
+
+    private func advance() {
         guard !queue.isEmpty else { return }
         if manualCount > 0 { manualCount -= 1 }
         if index + 1 < queue.count {
@@ -185,6 +252,7 @@ final class Player {
     }
 
     func previous() {
+        endCrossfade()
         guard !queue.isEmpty else { return }
         if currentTime > 3 || index == 0 {
             seek(to: 0)

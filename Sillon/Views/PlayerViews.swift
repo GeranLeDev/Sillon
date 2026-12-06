@@ -132,6 +132,10 @@ struct NowPlayingView: View {
             if let lyrics { LyricsFullView(lyrics: lyrics, color: Theme.lyricsColor(tint)) }
         }
         .onChange(of: player.current == nil) { _, empty in if empty { dismiss() } }
+        // Invisible marker read by the end-to-end tests while two songs overlap.
+        .overlay(alignment: .topLeading) {
+            if player.isCrossfading { Color.clear.frame(width: 1, height: 1).accessibilityIdentifier("crossfading") }
+        }
     }
 
     /// Pull the top part down to close the player.

@@ -20,6 +20,7 @@
 		A441B11569B8C24CD01BDF44 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E41DC16DCA1AAFD146740DA /* RootView.swift */; };
 		AD03DFE2B96EEB7151A68A04 /* SillonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC31041A2D93B441EC7FDBD /* SillonApp.swift */; };
 		B1B1019E662BF5E342C5749F /* Figtree.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B8ECBEE75AA330584C17142C /* Figtree.ttf */; };
+		C01AD8BF9F268E04F288BE9F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D7BF0198B365AE6B590499 /* SettingsView.swift */; };
 		CAB149BD6F7A26B40E3F33EA /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F0777DF573A819C2C3B838 /* Player.swift */; };
 		EB181CBA2646A28A385A194B /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050DEA75D95F95E5F6F47BB0 /* Components.swift */; };
 		F5FC6DDA408CAE619770D3B1 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EAAB6E649E1171579433725 /* HomeView.swift */; };
@@ -46,6 +47,7 @@
 		B18395EB49C4429CFDA3F14B /* LyricsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsViews.swift; sourceTree = "<group>"; };
 		B8ECBEE75AA330584C17142C /* Figtree.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree.ttf; sourceTree = "<group>"; };
 		CCDBBE2A7399C86CD08BCFCA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E9D7BF0198B365AE6B590499 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		FB1B41F566658D0BD621182D /* Figtree-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Figtree-OFL.txt"; sourceTree = "<group>"; };
 		FEB66A3DB2F1639EF9E82CED /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -62,6 +64,7 @@
 				1E852AC4D890CDAF0EB546D3 /* PlayerViews.swift */,
 				9E41DC16DCA1AAFD146740DA /* RootView.swift */,
 				FEB66A3DB2F1639EF9E82CED /* SearchView.swift */,
+				E9D7BF0198B365AE6B590499 /* SettingsView.swift */,
 				76080FB80B23B970DB77ABEA /* Theme.swift */,
 			);
 			path = Views;
@@ -226,6 +229,7 @@
 				749A3080EF0871A82D78E24F /* PlayerViews.swift in Sources */,
 				A441B11569B8C24CD01BDF44 /* RootView.swift in Sources */,
 				93E883F746F1F5EE7EDC9708 /* SearchView.swift in Sources */,
+				C01AD8BF9F268E04F288BE9F /* SettingsView.swift in Sources */,
 				AD03DFE2B96EEB7151A68A04 /* SillonApp.swift in Sources */,
 				149B346C093F7EA792CF9343 /* Theme.swift in Sources */,
 			);
