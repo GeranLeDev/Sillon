@@ -4,6 +4,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.3.0] - 2026-12-06
+
+### Ajouts
+
+- Recherches récentes : avec le champ vide, la recherche liste les 15 derniers titres, albums, artistes et playlists ouverts depuis elle. Une croix retire un élément, un bouton efface tout.
+- Tri des playlists et des titres likés (personnalisé, ajout récent, titre, artiste, album), retenu pour chaque playlist.
+
 ## [1.2.0] - 2026-12-06
 
 ### Ajouts

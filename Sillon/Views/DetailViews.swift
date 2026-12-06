@@ -108,17 +108,20 @@ struct ArtistView: View {
 
 struct LikedView: View {
     @Environment(Library.self) private var library
+    @State private var sort = TrackSort.stored(for: "liked")
     var body: some View {
-        let tracks = library.favoriteTracks
+        let tracks = sort.apply(library.favoriteTracks)
         CollectionPage(title: "Titres likés", tracks: tracks, contextName: "Titres likés", fixedTint: Theme.likedTint) {
             CollectionHeader(colorKey: nil, fixedTint: Theme.likedTint, title: "Titres likés", subtitle: "", meta: titresCount(tracks.count),
                              tracks: tracks, contextName: "Titres likés") { LikedArtwork() }
         } rows: {
+            if !tracks.isEmpty { SortBar(sort: $sort, liked: true) }
             if tracks.isEmpty {
                 Text("Touche ⊕ sur un titre pour le retrouver ici.").font(.app(size: 14)).foregroundStyle(Theme.secondary).padding(.top, 20)
             }
             ForEach(tracks) { t in TrackRow(track: t, context: tracks, contextName: "Titres likés") }
         }
+        .onChange(of: sort) { _, v in TrackSort.store(v, for: "liked") }
     }
 }
 
@@ -144,10 +147,11 @@ struct PlaylistView: View {
     @State private var renaming = false
     @State private var name = ""
     @State private var adding = false
+    @State private var sort = TrackSort.custom
 
     var body: some View {
         if let p = library.playlists.first(where: { $0.id == playlistID }) {
-            let tracks = library.tracks(p.trackIDs)
+            let tracks = sort.apply(library.tracks(p.trackIDs))
             CollectionPage(title: p.name, tracks: tracks, contextName: p.name, colorKey: tracks.first?.artworkKey) {
                 CollectionHeader(colorKey: tracks.first?.artworkKey, title: p.name, subtitle: "",
                                  meta: "Playlist • \(titresCount(tracks.count))\(tracks.isEmpty ? "" : " • " + tracks.totalDurationText)",
@@ -163,6 +167,7 @@ struct PlaylistView: View {
                     PlaylistArtwork(keys: tracks.map(\.artworkKey), seed: p.name)
                 }
             } rows: {
+                if tracks.count > 1 { SortBar(sort: $sort) }
                 if tracks.isEmpty {
                     Button { adding = true } label: {
                         Text("Ajouter des titres").font(.app(size: 14, weight: .bold)).foregroundStyle(.black)
@@ -182,6 +187,8 @@ struct PlaylistView: View {
                 Button("OK") { library.rename(p, to: name) }
             }
             .sheet(isPresented: $adding) { AddSongsSheet(playlist: p) }
+            .onAppear { sort = TrackSort.stored(for: p.id.uuidString) }
+            .onChange(of: sort) { _, v in TrackSort.store(v, for: p.id.uuidString) }
         } else {
             MissingView()
         }
