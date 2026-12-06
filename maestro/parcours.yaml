@@ -1,6 +1,8 @@
 appId: dev.geranle.sillon
 ---
-- launchApp
+- launchApp:
+    arguments:
+      SillonMuted: true
 - tapOn: "Littoral"
 - assertVisible: "Houle"
 - takeScreenshot: shots/03-album
