@@ -32,6 +32,17 @@ Tout reste sur le téléphone : pas de compte, pas de serveur, pas de connexion 
 
 Avec un compte Apple gratuit, l'appli doit être relancée depuis Xcode tous les 7 jours (tes musiques restent).
 
+### Réinstallation automatique (compte Apple gratuit)
+
+Avec un compte Apple gratuit, Sillon ne se lance plus au bout de 7 jours. Une tâche du Mac peut la réinstaller toute seule, par câble ou en Wi-Fi (Mac et iPhone sur le même réseau) :
+
+```bash
+scripts/auto-renew/install.sh "Nom de l'iPhone" IDENTIFIANT_EQUIPE   # une fois
+scripts/auto-renew/install.sh --uninstall                            # pour l'arrêter
+```
+
+Toutes les 3 heures, elle regarde la date d'expiration. À partir de 2 jours avant, elle recompile la branche `develop` locale avec un profil neuf et l'installe dès que l'iPhone est joignable, puis envoie une notification. Musiques et playlists sont conservées. Le compte Apple doit rester connecté dans Xcode (Réglages → Apple Accounts). Journal : `~/Library/Logs/sillon-renew.log`.
+
 ## Ajouter de la musique depuis le Mac
 
 Finder → ton iPhone → onglet **Fichiers** → glisse tes fichiers sur **Sillon**.
