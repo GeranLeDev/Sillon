@@ -45,7 +45,7 @@ private struct CollectionPage<Header: View, Rows: View>: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text(title).font(.system(size: 16, weight: .bold)).lineLimit(1).opacity(scrolled ? 1 : 0)
+                Text(title).font(.app(size: 16, weight: .bold)).lineLimit(1).opacity(scrolled ? 1 : 0)
             }
             if scrolled && !tracks.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -91,10 +91,10 @@ struct ArtistView: View {
                 Artwork(key: artist.artworkKey, seed: artist.name, cornerRadius: 0, symbol: "person.fill").clipShape(Circle())
             }
         } rows: {
-            Text("Titres").font(.system(size: 20, weight: .bold)).foregroundStyle(.white).padding(.top, 6)
+            Text("Titres").font(.app(size: 20, weight: .bold)).foregroundStyle(.white).padding(.top, 6)
             ForEach(top) { t in TrackRow(track: t, context: top, contextName: artist.name) }
             if !artist.albums.isEmpty {
-                Text("Albums").font(.system(size: 20, weight: .bold)).foregroundStyle(.white).padding(.top, 14)
+                Text("Albums").font(.app(size: 20, weight: .bold)).foregroundStyle(.white).padding(.top, 14)
                 ForEach(artist.albums) { a in
                     NavigationLink(value: Route.album(a.id)) {
                         LibraryRow(art: AnyView(Artwork(key: a.artworkKey, seed: a.name)), title: a.name,
@@ -115,7 +115,7 @@ struct LikedView: View {
                              tracks: tracks, contextName: "Titres likés") { LikedArtwork() }
         } rows: {
             if tracks.isEmpty {
-                Text("Touche ⊕ sur un titre pour le retrouver ici.").font(.system(size: 14)).foregroundStyle(Theme.secondary).padding(.top, 20)
+                Text("Touche ⊕ sur un titre pour le retrouver ici.").font(.app(size: 14)).foregroundStyle(Theme.secondary).padding(.top, 20)
             }
             ForEach(tracks) { t in TrackRow(track: t, context: tracks, contextName: "Titres likés") }
         }
@@ -165,7 +165,7 @@ struct PlaylistView: View {
             } rows: {
                 if tracks.isEmpty {
                     Button { adding = true } label: {
-                        Text("Ajouter des titres").font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
+                        Text("Ajouter des titres").font(.app(size: 14, weight: .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 20).padding(.vertical, 10).background(.white, in: Capsule())
                     }
                     .buttonStyle(PressScale()).frame(maxWidth: .infinity).padding(.top, 20)

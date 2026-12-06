@@ -35,6 +35,7 @@ targets:
       path: Sillon/Resources/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        UIAppFonts: [Figtree.ttf]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}

@@ -33,6 +33,8 @@ final class Player {
         player.automaticallyWaitsToMinimizeStalling = false
         configureSession()
         configureRemote()
+        // Tests launch the app with "SillonMuted": playback runs as usual but makes no sound.
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.contains("SillonMuted") }) { player.isMuted = true }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
                 guard let self, !self.isScrubbing else { return }

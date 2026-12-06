@@ -13,8 +13,8 @@ struct MiniPlayer: View {
                     Artwork(key: t.artworkKey, seed: t.album, cornerRadius: 4)
                         .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(t.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                        Text(t.artist).font(.system(size: 12.5)).foregroundStyle(Theme.secondary).lineLimit(1)
+                        Text(t.title).font(.app(size: 13.5, weight: .semibold)).lineLimit(1)
+                        Text(t.artist).font(.app(size: 12.5)).foregroundStyle(Theme.secondary).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .id(t.id)
@@ -103,9 +103,9 @@ struct NowPlayingView: View {
                     Spacer(minLength: 24)
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(t.title).font(.system(size: 22, weight: .bold)).lineLimit(1)
+                            Text(t.title).font(.app(size: 22, weight: .bold)).lineLimit(1)
                             Button { router.open(.artist(t.artist)) } label: {
-                                Text(t.artist).font(.system(size: 16)).foregroundStyle(Theme.secondary).lineLimit(1)
+                                Text(t.artist).font(.app(size: 16)).foregroundStyle(Theme.secondary).lineLimit(1)
                             }
                         }
                         Spacer()
@@ -155,8 +155,8 @@ struct NowPlayingView: View {
                 .accessibilityIdentifier("close-player")
             Spacer()
             VStack(spacing: 2) {
-                Text("EN LECTURE DEPUIS").font(.system(size: 10.5, weight: .medium)).tracking(1).foregroundStyle(.white.opacity(0.7))
-                Text(player.contextName).font(.system(size: 13, weight: .bold)).lineLimit(1)
+                Text("EN LECTURE DEPUIS").font(.app(size: 10.5, weight: .medium)).tracking(1).foregroundStyle(.white.opacity(0.7))
+                Text(player.contextName).font(.app(size: 13, weight: .bold)).lineLimit(1)
             }
             Spacer()
             if let t = player.current {
@@ -239,7 +239,7 @@ struct Scrubber: View {
                 Spacer()
                 Text("-" + max(0, dur - shown).clock)
             }
-            .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+            .font(.app(size: 11.5, weight: .medium).monospacedDigit())
             .foregroundStyle(.white.opacity(0.7))
         }
         .accessibilityIdentifier("scrubber")
@@ -280,6 +280,6 @@ struct QueueView: View {
     }
 
     private func sectionTitle(_ s: String) -> some View {
-        Text(s).font(.system(size: 17, weight: .bold)).foregroundStyle(.white).textCase(nil)
+        Text(s).font(.app(size: 17, weight: .bold)).foregroundStyle(.white).textCase(nil)
     }
 }

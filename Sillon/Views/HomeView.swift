@@ -46,7 +46,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 HStack {
-                    Text(greeting).font(.system(size: 26, weight: .bold))
+                    Text(greeting).font(.app(size: 26, weight: .bold))
                     Spacer()
                     if library.isScanning { ProgressView().tint(Theme.secondary) }
                 }
@@ -162,7 +162,7 @@ struct MixArtwork: View {
         Artwork(key: mix.artworkKey, seed: mix.artist, cornerRadius: 0, symbol: "person.fill")
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
-                    Text(mix.artist).font(.system(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(mix.artist).font(.app(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 6)
                         .frame(maxWidth: .infinity)
                         .background(c.mix(with: .black, by: 0.15))
@@ -170,7 +170,7 @@ struct MixArtwork: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                Text("MIX").font(.system(size: 10, weight: .black)).tracking(1).foregroundStyle(.white)
+                Text("MIX").font(.app(size: 10, weight: .black)).tracking(1).foregroundStyle(.white)
                     .padding(.horizontal, 6).padding(.vertical, 3)
                     .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 3))
                     .padding(8)
@@ -198,7 +198,7 @@ struct QuickTile: View {
         NavigationLink(value: route) {
             HStack(spacing: 8) {
                 art.frame(width: 56, height: 56)
-                Text(title).font(.system(size: 13, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(title).font(.app(size: 13, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if player.contextName == contextName && player.isPlaying {
                     EqualizerBars(animating: true).padding(.trailing, 8)
@@ -248,7 +248,7 @@ struct EmptyLibraryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Image(systemName: "music.note.house").font(.system(size: 40)).foregroundStyle(Theme.accent)
-            Text("Ajoute ta musique").font(.system(size: 22, weight: .bold))
+            Text("Ajoute ta musique").font(.app(size: 22, weight: .bold))
             VStack(alignment: .leading, spacing: 10) {
                 step(1, "Branche ton iPhone à ton Mac et ouvre le Finder.")
                 step(2, "Clique sur ton iPhone, puis l'onglet « Fichiers ».")
@@ -256,7 +256,7 @@ struct EmptyLibraryView: View {
                 step(4, "Reviens ici : les titres apparaissent tout seuls.")
             }
             Button { importing = true } label: {
-                Text("Importer depuis Fichiers").font(.system(size: 15, weight: .bold)).foregroundStyle(.black)
+                Text("Importer depuis Fichiers").font(.app(size: 15, weight: .bold)).foregroundStyle(.black)
                     .padding(.horizontal, 22).padding(.vertical, 12).background(.white, in: Capsule())
             }
             .buttonStyle(PressScale())
@@ -273,8 +273,8 @@ struct EmptyLibraryView: View {
 
     private func step(_ n: Int, _ s: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("\(n)").font(.system(size: 13, weight: .bold)).foregroundStyle(.black).frame(width: 22, height: 22).background(Theme.accent, in: Circle())
-            Text(s).font(.system(size: 14.5)).foregroundStyle(Theme.secondary)
+            Text("\(n)").font(.app(size: 13, weight: .bold)).foregroundStyle(.black).frame(width: 22, height: 22).background(Theme.accent, in: Circle())
+            Text(s).font(.app(size: 14.5)).foregroundStyle(Theme.secondary)
         }
     }
 }

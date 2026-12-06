@@ -18,8 +18,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - Accueil : rangée « Vos playlists », « Vos mix » générés par artiste, albums d'au moins deux titres, artistes classés par nombre de titres.
 - Bibliothèque : tri (récents, alphabétique, nombre de titres), affichage en liste ou en grille, et vue par défaut sans les singles.
 - Lignes de titres aux proportions de Spotify sur iPhone : 64 pt de haut, titre en 17 pt demi-gras, artiste en 14 pt.
+- Police Figtree (licence SIL OFL, fichier de licence fourni dans `Sillon/Resources/Fonts`) dans toute l'interface, au gras plus léger que la police système ; titres des lignes en 18 pt et artistes en 15 pt pour garder la largeur mesurée sur Spotify.
 
 ### Corrections
+
+- Les tests Maestro lancent l'appli en mode silencieux (`SillonMuted`) : la lecture tourne sans son.
 
 - Parcours Maestro fiable : `maestro/run.sh` repart d'un état connu (session effacée via cfprefsd, playlists et likes remis à zéro) et le parcours fait défiler la liste jusqu'aux titres à ajouter.
 
